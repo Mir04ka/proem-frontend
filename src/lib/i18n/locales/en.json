@@ -1,0 +1,46 @@
+{
+  "nav": {
+    "home": "Home",
+    "write": "Write",
+    "login": "Log In",
+    "register": "Sign Up",
+    "profile": "Profile",
+    "logout": "Log Out",
+    "theme": "Theme",
+    "language": "Language"
+  },
+  "auth": {
+    "username": "Username",
+    "email": "Email",
+    "password": "Password",
+    "oldPassword": "Current Password",
+    "newPassword": "New Password",
+    "changePassword": "Change Password"
+  },
+  "editor": {
+    "newArticle": "New Article",
+    "editArticle": "Edit Article",
+    "titlePlaceholder": "Article title...",
+    "tagsPlaceholder": "Add a tag (press Enter)...",
+    "publish": "Publish",
+    "save": "Save Changes",
+    "saving": "Saving...",
+    "undo": "Undo",
+    "redo": "Redo"
+  },
+  "article": {
+    "published": "Published",
+    "rating": "Score",
+    "comments": "Comments",
+    "noComments": "No comments yet. Be the first to comment!",
+    "writeComment": "Leave a comment...",
+    "send": "Send",
+    "edit": "Edit",
+    "back": "Back to articles"
+  },
+  "user": {
+    "articles": "Author's Articles",
+    "noArticles": "This user hasn't published any articles yet.",
+    "registeredAt": "Member since"
+  }
+}

@@ -1,0 +1,157 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+html {
+  transition: background-color 0.2s ease, color 0.2s ease;
+  scroll-behavior: smooth;
+}
+
+.milkdown .editor {
+  outline: none;
+}
+
+.milkdown u {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+/* Разделитель */
+.prose :where(hr):not(:where([class~="not-prose"] *)),
+.milkdown hr {
+  margin-top: 0.25rem !important;
+  margin-bottom: 1.5rem !important;
+  border-top-width: 1px;
+  border-color: #e5e7eb;
+}
+.dark .prose :where(hr):not(:where([class~="not-prose"] *)),
+.dark .milkdown hr {
+  border-color: #262626;
+}
+
+/* Сдвиг камеры при переходе по ссылке-якорю */
+.prose :where(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: 130px;
+}
+.prose :where(h1):not(:where([class~="not-prose"] *)) { margin-top: 0.6rem !important; margin-bottom: 0.5rem !important; }
+.prose :where(h2):not(:where([class~="not-prose"] *)) { margin-top: 0.5rem !important; margin-bottom: 0.4rem !important; }
+.prose :where(h3):not(:where([class~="not-prose"] *)) { margin-top: 0.4rem !important; margin-bottom: 0.3rem !important; }
+
+/* Компактные списки */
+.prose :where(ul, ol):not(:where([class~="not-prose"] *)) {
+  margin-top: 0.4rem !important;
+  margin-bottom: 0.4rem !important;
+  padding-left: 1.25rem !important;
+}
+.prose :where(li):not(:where([class~="not-prose"] *)) {
+  margin-top: 0.15rem !important;
+  margin-bottom: 0.15rem !important;
+}
+.prose :where(li > p):not(:where([class~="not-prose"] *)) {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  line-height: 1.5 !important;
+}
+
+/* Inline Code */
+.prose :where(code):not(:where([class~="not-prose"] *))::before,
+.prose :where(code):not(:where([class~="not-prose"] *))::after {
+  content: "" !important;
+}
+.prose :where(code):not(:where([class~="not-prose"] *)):not(pre code) {
+  background-color: rgba(125, 125, 125, 0.15);
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.3rem;
+  font-size: 0.875em;
+  font-family: monospace;
+}
+
+/* Таблицы */
+.milkdown table {
+  width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.milkdown th, .milkdown td {
+  border: 1px solid #e5e7eb;
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  word-break: break-word !important;
+}
+.dark .milkdown th, .dark .milkdown td {
+  border: 1px solid #262626;
+}
+.milkdown th {
+  background-color: #f9fafb;
+  font-weight: 600;
+}
+.dark .milkdown th {
+  background-color: #171717;
+}
+.milkdown .selectedCell {
+  background-color: rgba(59, 130, 246, 0.18) !important;
+}
+
+/* Изображения */
+.milkdown img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  margin: 1.25rem auto;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  -webkit-user-drag: none;
+  user-drag: none;
+  user-select: none;
+  cursor: default;
+}
+.milkdown img.ProseMirror-selectednode {
+  outline: 3px solid #3b82f6 !important;
+  outline-offset: 3px;
+}
+
+/* Бейджи заголовков (без анимаций) */
+.heading-id-raw-syntax {
+  display: none !important;
+}
+
+.heading-id-btn {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.55em;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  line-height: 1;
+  padding: 0.2rem 0.45rem;
+  margin-left: 0.5rem;
+  border-radius: 0.375rem;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+}
+
+.heading-id-btn.has-id {
+  color: #2563eb;
+  background-color: rgba(37, 99, 235, 0.08);
+  border: 1px solid rgba(37, 99, 235, 0.25);
+}
+.dark .heading-id-btn.has-id {
+  color: #60a5fa;
+  background-color: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+.heading-id-btn.no-id {
+  color: #9ca3af;
+  background-color: transparent;
+  border: 1px dashed #d1d5db;
+}
+.dark .heading-id-btn.no-id {
+  color: #6b7280;
+  border-color: #374151;
+}

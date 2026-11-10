@@ -1,0 +1,244 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+html {
+  transition: background-color 0.2s ease, color 0.2s ease;
+  scroll-behavior: smooth;
+}
+
+.milkdown .editor {
+  outline: none;
+}
+
+/* Прижимаем первую строку статьи к заголовку */
+.milkdown .editor > :first-child {
+  margin-top: 0 !important;
+}
+
+.milkdown u {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+/* 1. Горизонтальная линия */
+.prose :where(hr):not(:where([class~="not-prose"] *)),
+.milkdown hr {
+  margin-top: 0.25rem !important;
+  margin-bottom: 1.5rem !important;
+  border-top-width: 1px;
+  border-color: #e5e7eb;
+}
+
+.dark .prose :where(hr):not(:where([class~="not-prose"] *)),
+.dark .milkdown hr {
+  border-color: #262626;
+}
+
+/* 2. Отступы для заголовков и сдвиг камеры от хедера */
+.prose :where(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: 130px;
+}
+
+.prose :where(h1):not(:where([class~="not-prose"] *)) { margin-top: 0.6rem !important; margin-bottom: 0.5rem !important; }
+.prose :where(h2):not(:where([class~="not-prose"] *)) { margin-top: 0.5rem !important; margin-bottom: 0.4rem !important; }
+.prose :where(h3):not(:where([class~="not-prose"] *)) { margin-top: 0.4rem !important; margin-bottom: 0.3rem !important; }
+
+/* 3. Компактные списки */
+.prose :where(ul, ol):not(:where([class~="not-prose"] *)) {
+  margin-top: 0.4rem !important;
+  margin-bottom: 0.4rem !important;
+  padding-left: 1.25rem !important;
+}
+
+.prose :where(li):not(:where([class~="not-prose"] *)) {
+  margin-top: 0.15rem !important;
+  margin-bottom: 0.15rem !important;
+}
+
+.prose :where(li > p):not(:where([class~="not-prose"] *)) {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  line-height: 1.5 !important;
+}
+
+/* 4. Оформление инлайн-кода */
+.prose :where(code):not(:where([class~="not-prose"] *))::before,
+.prose :where(code):not(:where([class~="not-prose"] *))::after {
+  content: "" !important;
+}
+
+.prose :where(code):not(:where([class~="not-prose"] *)):not(pre code) {
+  background-color: rgba(125, 125, 125, 0.15);
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.3rem;
+  font-size: 0.875em;
+  font-family: monospace;
+}
+
+/* 5. Цитаты БЕЗ кавычек */
+.prose :where(blockquote):not(:where([class~="not-prose"] *)) p::before,
+.prose :where(blockquote):not(:where([class~="not-prose"] *)) p::after,
+.milkdown blockquote p::before,
+.milkdown blockquote p::after {
+  content: none !important;
+}
+
+.prose :where(blockquote):not(:where([class~="not-prose"] *)),
+.milkdown blockquote {
+  font-style: normal !important;
+}
+
+/* 6. Таблицы */
+.milkdown table {
+  width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.milkdown th, .milkdown td {
+  border: 1px solid #e5e7eb;
+  padding: 0.6rem 0.75rem;
+  vertical-align: top;
+  word-break: break-word !important;
+  overflow-wrap: break-word !important;
+  white-space: normal !important;
+}
+
+/* Поддержка горизонтального выравнивания столбцов */
+.milkdown th, .milkdown td,
+.milkdown th[style*="text-align: left"], .milkdown td[style*="text-align: left"],
+.milkdown th[align="left"], .milkdown td[align="left"],
+.milkdown th[data-align="left"], .milkdown td[data-align="left"] {
+  text-align: left !important;
+}
+
+.milkdown th[style*="text-align: center"], .milkdown td[style*="text-align: center"],
+.milkdown th[align="center"], .milkdown td[align="center"],
+.milkdown th[data-align="center"], .milkdown td[data-align="center"] {
+  text-align: center !important;
+}
+
+.milkdown th[style*="text-align: right"], .milkdown td[style*="text-align: right"],
+.milkdown th[align="right"], .milkdown td[align="right"],
+.milkdown th[data-align="right"], .milkdown td[data-align="right"] {
+  text-align: right !important;
+}
+
+.dark .milkdown th, .dark .milkdown td {
+  border: 1px solid #262626;
+}
+
+.milkdown th {
+  background-color: #f9fafb;
+  font-weight: 600;
+}
+
+.dark .milkdown th {
+  background-color: #171717;
+}
+
+.milkdown .selectedCell {
+  background-color: rgba(59, 130, 246, 0.18) !important;
+}
+
+/* 7. Изображения */
+.milkdown img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  margin: 1.25rem auto;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  -webkit-user-drag: none;
+  user-drag: none;
+  user-select: none;
+  cursor: default;
+}
+
+.milkdown img.ProseMirror-selectednode {
+  outline: 3px solid #3b82f6 !important;
+  outline-offset: 3px;
+}
+
+/* 8. Скрытие синтаксиса {#...} */
+.heading-id-raw-syntax {
+  font-size: 0 !important;
+  line-height: 0 !important;
+  opacity: 0 !important;
+  letter-spacing: -1px !important;
+  display: inline-block !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+  vertical-align: middle !important;
+  user-select: none !important;
+  pointer-events: none !important;
+}
+
+/* 9. Бейджи якорей */
+.heading-id-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  font-size: 0.65rem !important;
+  font-weight: 600 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  line-height: 1 !important;
+  padding: 0.2rem 0.5rem !important;
+  margin-left: 0.5rem !important;
+  border-radius: 9999px !important;
+  vertical-align: middle !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  transition: all 0.15s ease !important;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+}
+
+.heading-id-btn.has-id {
+  color: #2563eb !important;
+  background-color: #eff6ff !important;
+  border: 1px solid #bfdbfe !important;
+}
+
+.heading-id-btn.has-id:hover {
+  background-color: #dbeafe !important;
+  border-color: #93c5fd !important;
+}
+
+.dark .heading-id-btn.has-id {
+  color: #93c5fd !important;
+  background-color: rgba(30, 58, 138, 0.4) !important;
+  border-color: rgba(59, 130, 246, 0.4) !important;
+}
+
+.dark .heading-id-btn.has-id:hover {
+  background-color: rgba(30, 58, 138, 0.6) !important;
+}
+
+.heading-id-btn.no-id {
+  color: #9ca3af !important;
+  background-color: #f9fafb !important;
+  border: 1px dashed #d1d5db !important;
+}
+
+.heading-id-btn.no-id:hover {
+  color: #4b5563 !important;
+  background-color: #f3f4f6 !important;
+  border-color: #9ca3af !important;
+}
+
+.dark .heading-id-btn.no-id {
+  color: #9ca3af !important;
+  background-color: #1f2937 !important;
+  border-color: #374151 !important;
+}
+
+.dark .heading-id-btn.no-id:hover {
+  color: #e5e7eb !important;
+  background-color: #374151 !important;
+  border-color: #4b5563 !important;
+}
