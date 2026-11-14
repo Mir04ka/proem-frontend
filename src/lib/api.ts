@@ -26,6 +26,8 @@ export interface Article {
   visibility: 'unlisted' | 'public';
   moderation_status: 'none' | 'pending' | 'approved' | 'rejected';
   moderation_reason?: string | null;
+  views_count: number;
+  comments_count: number;
   rating: number;
   tags?: string[];
   created_at: string;
@@ -112,8 +114,15 @@ export const api = {
       request<Article[]>(`/users/${id}/articles?limit=${limit}&offset=${offset}`)
   },
   articles: {
-    list: (limit = 20, offset = 0) =>
-      request<Article[]>(`/articles?limit=${limit}&offset=${offset}`),
+    list: (limit = 20, offset = 0, q = '', tag = '') => {
+      const params = new URLSearchParams({
+        limit: String(limit),
+        offset: String(offset)
+      });
+      if (q.trim()) params.set('q', q.trim());
+      if (tag.trim()) params.set('tag', tag.trim());
+      return request<Article[]>(`/articles?${params.toString()}`);
+    },
     getById: (id: string) => request<Article>(`/a/${id}`),
     publish: (title: string, content: string, tags: string[] = [], isPublic = false) =>
       request<Article>('/articles', {

@@ -1,78 +1,237 @@
 <script lang="ts">
+  import { Tabs } from 'bits-ui';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
   import { api } from '#lib/api.js';
   import { auth } from '#lib/auth.svelte.js';
-  import { goto } from '$app/navigation';
 
-  let email = $state('');
-  let password = $state('');
-  let errorMsg = $state<string | null>(null);
-  let loading = $state(false);
+  const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
+
+  let activeTab = $state<'login' | 'register'>('login');
+
+  $effect(() => {
+    const tab = page.url.searchParams.get('tab');
+    if (tab === 'register') {
+      activeTab = 'register';
+    } else if (tab === 'login') {
+      activeTab = 'login';
+    }
+  });
+
+  // Состояние входа
+  let loginEmail = $state('');
+  let loginPassword = $state('');
+  let loginError = $state<string | null>(null);
+  let loginLoading = $state(false);
+
+  // Состояние регистрации
+  let regUsername = $state('');
+  let regEmail = $state('');
+  let regPassword = $state('');
+  let regSuccess = $state<string | null>(null);
+  let regError = $state<string | null>(null);
+  let regLoading = $state(false);
+
+  function handleEnterSubmit(e: KeyboardEvent) {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      (e.currentTarget as HTMLInputElement).form?.requestSubmit();
+    }
+  }
 
   async function handleLogin(e: SubmitEvent) {
     e.preventDefault();
-    errorMsg = null;
-    loading = true;
+    loginError = null;
+    loginLoading = true;
 
     try {
-      const { token, user } = await api.auth.login(email, password);
+      const { token, user } = await api.auth.login(loginEmail.trim(), loginPassword);
       auth.setAuth(token, user);
       goto('/editor');
     } catch (err: any) {
-      errorMsg = err.message;
+      loginError = err.message;
     } finally {
-      loading = false;
+      loginLoading = false;
+    }
+  }
+
+  async function handleRegister(e: SubmitEvent) {
+    e.preventDefault();
+    regError = null;
+    regSuccess = null;
+
+    const cleanNick = regUsername.trim();
+    if (!USERNAME_REGEX.test(cleanNick)) {
+      regError = 'Никнейм должен содержать от 3 до 20 символов: только строчные латинские буквы, цифры и _';
+      return;
+    }
+
+    regLoading = true;
+    try {
+      const res = await api.auth.register(cleanNick, regEmail.trim(), regPassword);
+      regSuccess = res.message;
+    } catch (err: any) {
+      regError = err.message;
+    } finally {
+      regLoading = false;
     }
   }
 </script>
 
 <div class="max-w-md mx-auto my-16 px-4">
   <div class="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 shadow-sm">
-    <h1 class="text-2xl font-bold tracking-tight mb-2">Вход в аккаунт</h1>
-    <p class="text-xs text-neutral-500 mb-6">Введите почту и пароль для доступа к публикациям</p>
+    <Tabs.Root bind:value={activeTab}>
+      <Tabs.List class="grid grid-cols-2 gap-1 p-1 mb-6 rounded-2xl bg-neutral-100 dark:bg-neutral-800/70">
+        <Tabs.Trigger
+          value="login"
+          class="py-2 px-3 rounded-xl text-sm font-semibold transition-all cursor-pointer
+            data-[state=active]:bg-white dark:data-[state=active]:bg-neutral-900
+            data-[state=active]:text-neutral-900 dark:data-[state=active]:text-neutral-100
+            data-[state=active]:shadow-sm
+            text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200"
+        >
+          Вход
+        </Tabs.Trigger>
+        <Tabs.Trigger
+          value="register"
+          class="py-2 px-3 rounded-xl text-sm font-semibold transition-all cursor-pointer
+            data-[state=active]:bg-white dark:data-[state=active]:bg-neutral-900
+            data-[state=active]:text-neutral-900 dark:data-[state=active]:text-neutral-100
+            data-[state=active]:shadow-sm
+            text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200"
+        >
+          Регистрация
+        </Tabs.Trigger>
+      </Tabs.List>
 
-    {#if errorMsg}
-      <div class="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs">
-        {errorMsg}
-      </div>
-    {/if}
+      <!-- Вкладка: Вход -->
+      <Tabs.Content value="login">
+        <h1 class="text-2xl font-bold tracking-tight mb-4">Войти в аккаунт</h1>
 
-    <form onsubmit={handleLogin} class="space-y-4">
-      <div>
-        <label for="email" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Email</label>
-        <input
-          id="email"
-          type="email"
-          bind:value={email}
-          required
-          placeholder="name@example.com"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-        />
-      </div>
+        {#if loginError}
+          <div class="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs">
+            {loginError}
+          </div>
+        {/if}
 
-      <div>
-        <label for="password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Пароль</label>
-        <input
-          id="password"
-          type="password"
-          bind:value={password}
-          required
-          placeholder="••••••••"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-        />
-      </div>
+        <form onsubmit={handleLogin} class="space-y-4">
+          <div>
+            <label for="login-email" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Почта</label>
+            <input
+              id="login-email"
+              type="email"
+              bind:value={loginEmail}
+              onkeydown={handleEnterSubmit}
+              required
+              placeholder="name@example.com"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
 
-      <button
-        type="submit"
-        disabled={loading}
-        class="w-full mt-2 py-2.5 px-4 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-medium text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
-      >
-        {loading ? 'Вход...' : 'Войти'}
-      </button>
-    </form>
+          <div>
+            <label for="login-password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Пароль</label>
+            <input
+              id="login-password"
+              type="password"
+              bind:value={loginPassword}
+              onkeydown={handleEnterSubmit}
+              required
+              placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
 
-    <div class="mt-6 text-center text-xs text-neutral-500">
-      Нет аккаунта?
-      <a href="/register" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">Зарегистрироваться</a>
-    </div>
+          <button
+            type="submit"
+            disabled={loginLoading}
+            class="w-full mt-2 py-2.5 px-4 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-medium text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
+          >
+            {loginLoading ? 'Вход...' : 'Войти'}
+          </button>
+        </form>
+      </Tabs.Content>
+
+      <!-- Вкладка: Регистрация -->
+      <Tabs.Content value="register">
+        <h1 class="text-2xl font-bold tracking-tight mb-4">Создать аккаунт</h1>
+
+        {#if regSuccess}
+          <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-400 text-sm">
+            <div class="font-bold mb-1">Успешно!</div>
+            <p class="mb-3">{regSuccess}</p>
+            <button
+              type="button"
+              onclick={() => { activeTab = 'login'; regSuccess = null; }}
+              class="text-xs font-semibold underline hover:opacity-80"
+            >
+              Перейти ко входу
+            </button>
+          </div>
+        {:else}
+          {#if regError}
+            <div class="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs">
+              {regError}
+            </div>
+          {/if}
+
+          <form onsubmit={handleRegister} class="space-y-4">
+            <div>
+              <label for="reg-username" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Никнейм</label>
+              <input
+                id="reg-username"
+                type="text"
+                bind:value={regUsername}
+                onkeydown={handleEnterSubmit}
+                required
+                minlength="3"
+                maxlength="20"
+                pattern={'[a-z0-9_]{3,20}'}
+                title="От 3 до 20 символов: строчные латинские буквы, цифры и _"
+                placeholder="john_doe"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <p class="mt-1 text-[11px] text-neutral-400">
+                Строчные латинские буквы (a-z), цифры (0-9) и «_»
+              </p>
+            </div>
+
+            <div>
+              <label for="reg-email" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Почта</label>
+              <input
+                id="reg-email"
+                type="email"
+                bind:value={regEmail}
+                onkeydown={handleEnterSubmit}
+                required
+                placeholder="name@example.com"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label for="reg-password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Пароль</label>
+              <input
+                id="reg-password"
+                type="password"
+                bind:value={regPassword}
+                onkeydown={handleEnterSubmit}
+                required
+                minlength="8"
+                placeholder="••••••••"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={regLoading}
+              class="w-full mt-2 py-2.5 px-4 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-medium text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
+            >
+              {regLoading ? 'Создание аккаунта...' : 'Зарегистрироваться'}
+            </button>
+          </form>
+        {/if}
+      </Tabs.Content>
+    </Tabs.Root>
   </div>
 </div>

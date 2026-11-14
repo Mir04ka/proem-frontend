@@ -72,7 +72,7 @@
 
       <div class="flex-1 text-center sm:text-left">
         <h1 class="text-2xl font-bold text-neutral-900 dark:text-neutral-100 mb-1">
-          @{profile.username}
+          {profile.username}
         </h1>
         <div class="flex items-center justify-center sm:justify-start gap-1.5 text-xs text-neutral-400 font-mono">
           <Calendar size={13} />
@@ -84,7 +84,6 @@
     {#if isOwner}
       <div class="p-8 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm mb-10">
         <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
-          <Lock size={18} class="text-blue-500" />
           <span>{$t('auth.changePassword')}</span>
         </h2>
 

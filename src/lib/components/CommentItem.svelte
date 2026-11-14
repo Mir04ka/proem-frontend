@@ -16,6 +16,13 @@
   let replyText = $state('');
   let isSending = $state(false);
 
+  function handleReplyKeydown(e: KeyboardEvent) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      (e.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
+    }
+  }
+
   async function submitReply(e: SubmitEvent) {
     e.preventDefault();
     if (!replyText.trim()) return;
@@ -69,6 +76,7 @@
       <form onsubmit={submitReply} class="mt-3 pt-3 border-t border-neutral-200/60 dark:border-neutral-700/60">
         <textarea
           bind:value={replyText}
+          onkeydown={handleReplyKeydown}
           rows="2"
           required
           placeholder="Ответ для {comment.author_username}..."

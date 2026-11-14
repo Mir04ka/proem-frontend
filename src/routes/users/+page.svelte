@@ -38,14 +38,8 @@
 </script>
 
 <div class="max-w-4xl mx-auto px-4 py-12">
-  <div class="mb-8 flex items-center gap-3">
-    <div class="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-      <UsersIcon size={20} />
-    </div>
-    <div>
-      <h1 class="text-2xl font-extrabold tracking-tight">Авторы платформы</h1>
-      <p class="text-xs text-neutral-500">Зарегистрированные пользователи Proem</p>
-    </div>
+  <div class="mb-8 text-center">
+    <h1 class="text-4xl font-extrabold tracking-tight mb-3">Авторы</h1>
   </div>
 
   {#if loading}
@@ -69,15 +63,14 @@
             {user.username.charAt(0)}
           </div>
           <div class="flex-1 min-w-0">
-            <div class="font-bold text-neutral-900 dark:text-neutral-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-              @{user.username}
+            <div class="font-bold text-neutral-900 dark:text-neutral-100 truncate transition-colors">
+              {user.username}
             </div>
             <div class="flex items-center gap-1 text-xs text-neutral-400 mt-0.5">
               <Calendar size={12} />
               <span>с {new Date(user.created_at).toLocaleDateString()}</span>
             </div>
           </div>
-          <ArrowRight size={16} class="text-neutral-300 group-hover:text-blue-500 transition-colors shrink-0" />
         </a>
       {/each}
     </div>

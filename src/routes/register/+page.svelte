@@ -10,6 +10,13 @@
   let errorMsg = $state<string | null>(null);
   let loading = $state(false);
 
+  function handleEnterSubmit(e: KeyboardEvent) {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      (e.currentTarget as HTMLInputElement).form?.requestSubmit();
+    }
+  }
+
   async function handleRegister(e: SubmitEvent) {
     e.preventDefault();
     errorMsg = null;
@@ -88,9 +95,9 @@
             id="password"
             type="password"
             bind:value={password}
+            onkeydown={handleEnterSubmit}
             required
             minlength="8"
-            placeholder="••••••••"
             class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>

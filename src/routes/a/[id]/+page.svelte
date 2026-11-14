@@ -9,7 +9,7 @@
   import { t } from 'svelte-i18n';
   import {
     Calendar, User, Edit3, ArrowLeft, ThumbsUp, ThumbsDown,
-    MessageSquare, Send, Link2, Clock, AlertTriangle, ShieldAlert, X
+    MessageSquare, Send, Link2, Clock, AlertTriangle, ShieldAlert, X, Eye
   } from '@lucide/svelte';
 
   let article = $state<Article | null>(null);
@@ -73,6 +73,13 @@
       }
       return c;
     });
+  }
+
+  function handleCommentKeydown(e: KeyboardEvent) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      (e.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
+    }
   }
 
   async function handleVote(value: 1 | -1) {
@@ -163,6 +170,10 @@
           <span class="flex items-center gap-1.5">
             <Calendar size={14} />
             {new Date(article.created_at).toLocaleDateString()}
+          </span>
+          <span class="flex items-center gap-1.5" title="Просмотры">
+            <Eye size={14} />
+            {article.views_count ?? 0}
           </span>
 
           {#if article.moderation_status === 'pending'}
@@ -264,12 +275,14 @@
         <form onsubmit={handleAddComment} class="mb-8">
           <textarea
             bind:value={newCommentText}
+            onkeydown={handleCommentKeydown}
             rows="3"
             required
             placeholder={$t('article.writeComment')}
             class="w-full p-3.5 rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/40 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none mb-2"
           ></textarea>
-          <div class="flex justify-end">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-neutral-400">Enter — отправить, Shift+Enter — перенос строки</span>
             <button
               type="submit"
               disabled={isSendingComment || !newCommentText.trim()}
