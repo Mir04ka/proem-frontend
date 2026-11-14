@@ -1,6 +1,8 @@
 <script lang="ts">
   import { api } from '#lib/api.js';
 
+  const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
+
   let username = $state('');
   let email = $state('');
   let password = $state('');
@@ -12,10 +14,16 @@
     e.preventDefault();
     errorMsg = null;
     successMsg = null;
-    loading = true;
 
+    const cleanNick = username.trim();
+    if (!USERNAME_REGEX.test(cleanNick)) {
+      errorMsg = 'Никнейм должен содержать от 3 до 20 символов: только строчные латинские буквы, цифры и _';
+      return;
+    }
+
+    loading = true;
     try {
-      const res = await api.auth.register(username.trim(), email.trim(), password);
+      const res = await api.auth.register(cleanNick, email.trim(), password);
       successMsg = res.message;
     } catch (err: any) {
       errorMsg = err.message;
@@ -51,9 +59,15 @@
             bind:value={username}
             required
             minlength="3"
-            placeholder="johndoe"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            maxlength="20"
+            pattern={'[a-z0-9_]{3,20}'}
+            title="От 3 до 20 символов: строчные латинские буквы, цифры и _"
+            placeholder="john_doe"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500"
           />
+          <p class="mt-1 text-[11px] text-neutral-400">
+            3–20 символов: строчные латинские буквы (a-z), цифры (0-9) и «_»
+          </p>
         </div>
 
         <div>

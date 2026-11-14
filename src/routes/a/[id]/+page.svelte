@@ -1,0 +1,345 @@
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import { Dialog } from 'bits-ui';
+  import { api, type Article, type Comment } from '#lib/api.js';
+  import { auth } from '#lib/auth.svelte.js';
+  import { renderMarkdown } from '#lib/markdown.js';
+  import CommentItem from '#lib/components/CommentItem.svelte';
+  import { t } from 'svelte-i18n';
+  import {
+    Calendar, User, Edit3, ArrowLeft, ThumbsUp, ThumbsDown,
+    MessageSquare, Send, Link2, Clock, AlertTriangle, ShieldAlert, X
+  } from '@lucide/svelte';
+
+  let article = $state<Article | null>(null);
+  let comments = $state<Comment[]>([]);
+  let newCommentText = $state('');
+  let loading = $state(true);
+  let errorMsg = $state<string | null>(null);
+  let isSendingComment = $state(false);
+
+  // Админ: снятие публикации
+  let isUnpublishOpen = $state(false);
+  let unpublishReason = $state('');
+  let isUnpublishing = $state(false);
+
+  const articleId = $derived(page.params.id);
+
+  async function loadArticle(id: string) {
+    loading = true;
+    errorMsg = null;
+    try {
+      const [art, coms] = await Promise.all([
+        api.articles.getById(id),
+        api.articles.getComments(id).catch(() => [])
+      ]);
+      article = art;
+      comments = coms;
+    } catch (e: any) {
+      errorMsg = e.message;
+    } finally {
+      loading = false;
+    }
+  }
+
+  $effect(() => {
+    if (articleId) {
+      loadArticle(articleId);
+    }
+  });
+
+  const isAuthor = $derived(
+    Boolean(auth.user && article && auth.user.id === article.author_id)
+  );
+  const isAdmin = $derived(auth.user?.role === 'admin');
+
+  const parsedHtml = $derived(
+    article ? renderMarkdown(article.content) : ''
+  );
+
+  function countComments(list: Comment[]): number {
+    return list.reduce((acc, item) => acc + 1 + countComments(item.replies ?? []), 0);
+  }
+  const totalCommentsCount = $derived(countComments(comments));
+
+  function appendReply(list: Comment[], parentId: string, newReply: Comment): Comment[] {
+    return list.map((c) => {
+      if (c.id === parentId) {
+        return { ...c, replies: [...(c.replies ?? []), newReply] };
+      }
+      if (c.replies && c.replies.length > 0) {
+        return { ...c, replies: appendReply(c.replies, parentId, newReply) };
+      }
+      return c;
+    });
+  }
+
+  async function handleVote(value: 1 | -1) {
+    if (!auth.user) {
+      alert('Авторизуйтесь, чтобы голосовать');
+      return;
+    }
+    try {
+      const res = await api.articles.vote(articleId, value);
+      if (article) article.rating = res.rating_score;
+    } catch (err: any) {
+      alert(err.message);
+    }
+  }
+
+  async function handleAddComment(e: SubmitEvent) {
+    e.preventDefault();
+    if (!newCommentText.trim()) return;
+
+    isSendingComment = true;
+    try {
+      const comment = await api.articles.addComment(articleId, newCommentText.trim());
+      if (!comment.author_username && auth.user) {
+        comment.author_username = auth.user.username;
+      }
+      comment.replies = [];
+      comments = [...comments, comment];
+      newCommentText = '';
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      isSendingComment = false;
+    }
+  }
+
+  async function handleReplyComment(parentId: string, content: string) {
+    try {
+      const reply = await api.articles.addComment(articleId, content, parentId);
+      if (!reply.author_username && auth.user) {
+        reply.author_username = auth.user.username;
+      }
+      reply.replies = [];
+      comments = appendReply(comments, parentId, reply);
+    } catch (err: any) {
+      alert(err.message);
+      throw err;
+    }
+  }
+
+  async function handleUnpublish() {
+    if (!article) return;
+    isUnpublishing = true;
+    try {
+      await api.admin.unpublish(article.id, unpublishReason);
+      isUnpublishOpen = false;
+      goto('/');
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      isUnpublishing = false;
+    }
+  }
+</script>
+
+<div class="max-w-4xl mx-auto px-4 py-10">
+  <a href="/" class="inline-flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 mb-8 transition-colors">
+    <ArrowLeft size={14} />
+    {$t('article.back')}
+  </a>
+
+  {#if loading}
+    <div class="py-24 text-center text-neutral-400 text-sm">Загрузка статьи...</div>
+  {:else if errorMsg || !article}
+    <div class="p-6 rounded-2xl bg-red-50 dark:bg-red-950/20 text-red-500 text-center">
+      {errorMsg || 'Статья не найдена или снята с публикации'}
+    </div>
+  {:else}
+    <article class="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 md:p-12 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-6 mb-6 border-b border-neutral-100 dark:border-neutral-800">
+        <div class="flex flex-wrap items-center gap-4 text-xs text-neutral-500">
+          <a
+            href={article.author_username ? `/u/${article.author_username}` : `/users/${article.author_id}`}
+            class="flex items-center gap-1.5 hover:text-blue-500 transition-colors font-medium"
+          >
+            <User size={14} />
+            {article.author_username || article.author_email}
+          </a>
+          <span class="flex items-center gap-1.5">
+            <Calendar size={14} />
+            {new Date(article.created_at).toLocaleDateString()}
+          </span>
+
+          {#if article.moderation_status === 'pending'}
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-medium">
+              <Clock size={12} />
+              Ожидает модерации (пока по ссылке)
+            </span>
+          {:else if article.moderation_status === 'rejected'}
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-medium">
+              <AlertTriangle size={12} />
+              Отклонена для общей ленты (только по ссылке)
+            </span>
+          {:else if article.visibility === 'unlisted'}
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 font-medium">
+              <Link2 size={12} />
+              Доступ только по ссылке
+            </span>
+          {/if}
+        </div>
+
+        <div class="flex items-center gap-2">
+          {#if isAuthor}
+            <a
+              href="/editor?id={article.id}"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
+            >
+              <Edit3 size={13} />
+              {$t('article.edit')}
+            </a>
+          {/if}
+
+          {#if isAdmin}
+            <button
+              type="button"
+              onclick={() => (isUnpublishOpen = true)}
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/70 transition-colors"
+            >
+              <ShieldAlert size={13} />
+              Снять с публикации
+            </button>
+          {/if}
+        </div>
+      </div>
+
+      {#if article.moderation_status === 'rejected' && article.moderation_reason}
+        <div class="mb-6 p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 text-xs text-red-600 dark:text-red-400">
+          <span class="font-bold">Причина отказа в публикации:</span> {article.moderation_reason}
+        </div>
+      {/if}
+
+      <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">
+        {article.title}
+      </h1>
+
+      {#if article.tags && article.tags.length > 0}
+        <div class="flex flex-wrap gap-1.5 mb-8">
+          {#each article.tags as tag}
+            <span class="px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-xs font-medium">
+              #{tag}
+            </span>
+          {/each}
+        </div>
+      {/if}
+
+      <div class="milkdown prose prose-neutral dark:prose-invert max-w-none">
+        {@html parsedHtml}
+      </div>
+
+      <div class="flex items-center gap-3 pt-8 mt-12 border-t border-neutral-100 dark:border-neutral-800">
+        <span class="text-xs font-semibold text-neutral-400 uppercase tracking-wider mr-2">{$t('article.rating')}:</span>
+        <button
+          onclick={() => handleVote(1)}
+          class="p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-emerald-600 transition-colors"
+          title="Нравится"
+        >
+          <ThumbsUp size={16} />
+        </button>
+        <span class="font-mono font-bold text-sm {article.rating > 0 ? 'text-emerald-500' : article.rating < 0 ? 'text-red-500' : 'text-neutral-500'}">
+          {article.rating > 0 ? `+${article.rating}` : article.rating}
+        </span>
+        <button
+          onclick={() => handleVote(-1)}
+          class="p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-500 transition-colors"
+          title="Не нравится"
+        >
+          <ThumbsDown size={16} />
+        </button>
+      </div>
+    </article>
+
+    <!-- Секция комментариев -->
+    <section class="mt-8 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 shadow-sm">
+      <div class="flex items-center gap-2 text-lg font-bold mb-6">
+        <MessageSquare size={20} class="text-blue-500" />
+        <span>{$t('article.comments')} ({totalCommentsCount})</span>
+      </div>
+
+      {#if auth.user}
+        <form onsubmit={handleAddComment} class="mb-8">
+          <textarea
+            bind:value={newCommentText}
+            rows="3"
+            required
+            placeholder={$t('article.writeComment')}
+            class="w-full p-3.5 rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/40 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none mb-2"
+          ></textarea>
+          <div class="flex justify-end">
+            <button
+              type="submit"
+              disabled={isSendingComment || !newCommentText.trim()}
+              class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium text-xs rounded-xl transition-colors shadow-sm"
+            >
+              <Send size={14} />
+              <span>{$t('article.send')}</span>
+            </button>
+          </div>
+        </form>
+      {:else}
+        <div class="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/50 text-center text-xs text-neutral-500 mb-6">
+          <a href="/login" class="text-blue-500 font-semibold hover:underline">Войдите</a>, чтобы оставлять комментарии.
+        </div>
+      {/if}
+
+      <div class="space-y-4">
+        {#if comments.length === 0}
+          <div class="text-center py-6 text-xs text-neutral-400">
+            {$t('article.noComments')}
+          </div>
+        {:else}
+          {#each comments as comment (comment.id)}
+            <CommentItem {comment} onReply={handleReplyComment} />
+          {/each}
+        {/if}
+      </div>
+    </section>
+  {/if}
+</div>
+
+<!-- Диалог снятия публикации админом -->
+<Dialog.Root bind:open={isUnpublishOpen}>
+  <Dialog.Portal>
+    <Dialog.Overlay class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
+    <Dialog.Content class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md rounded-2xl bg-white dark:bg-neutral-900 p-6 shadow-2xl border border-neutral-200 dark:border-neutral-800">
+      <div class="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800 mb-4">
+        <Dialog.Title class="text-lg font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
+          <ShieldAlert size={18} />
+          Снять статью с публикации
+        </Dialog.Title>
+        <Dialog.Close class="p-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-500">
+          <X size={18} />
+        </Dialog.Close>
+      </div>
+
+      <Dialog.Description class="text-xs text-neutral-500 dark:text-neutral-400 mb-4">
+        После снятия с публикации статья станет полностью недоступной даже по прямой ссылке.
+      </Dialog.Description>
+
+      <textarea
+        bind:value={unpublishReason}
+        rows="3"
+        placeholder="Причина снятия (необязательно)"
+        class="w-full p-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-red-500 resize-none mb-5"
+      ></textarea>
+
+      <div class="flex items-center justify-end gap-2">
+        <Dialog.Close class="px-4 py-2 rounded-xl text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800">
+          Отмена
+        </Dialog.Close>
+        <button
+          type="button"
+          onclick={handleUnpublish}
+          disabled={isUnpublishing}
+          class="px-4 py-2 rounded-xl text-sm font-medium bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white"
+        >
+          {isUnpublishing ? 'Снятие...' : 'Снять с публикации'}
+        </button>
+      </div>
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>

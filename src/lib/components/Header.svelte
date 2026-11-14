@@ -2,7 +2,10 @@
   import { auth } from '#lib/auth.svelte.js';
   import { theme } from '#lib/theme.svelte.js';
   import { t, locale } from 'svelte-i18n';
-  import { PenSquare, LogOut, LogIn, UserPlus, BookOpen, Sun, Moon, Globe, User as UserIcon } from '@lucide/svelte';
+  import {
+    PenSquare, LogOut, LogIn, UserPlus, BookOpen,
+    Sun, Moon, Globe, User as UserIcon, Users, ShieldCheck
+  } from '@lucide/svelte';
   import { goto } from '$app/navigation';
 
   function handleLogout() {
@@ -21,13 +24,22 @@
 
 <header class="sticky top-0 z-50 w-full border-b border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-neutral-950/80 backdrop-blur-md">
   <div class="max-w-5xl mx-auto flex h-16 items-center justify-between px-4 sm:px-6">
-    <a href="/" class="flex items-center gap-2 text-lg font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-      <BookOpen size={20} class="text-blue-600 dark:text-blue-400" />
-      <span>Proem</span>
-    </a>
+    <div class="flex items-center gap-4">
+      <a href="/" class="flex items-center gap-2 text-lg font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
+        <BookOpen size={20} class="text-blue-600 dark:text-blue-400" />
+        <span>Proem</span>
+      </a>
+
+      <a
+        href="/users"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+      >
+        <Users size={15} />
+        <span class="hidden sm:inline">Авторы</span>
+      </a>
+    </div>
 
     <nav class="flex items-center gap-2 sm:gap-3">
-      <!-- Переключатель языка -->
       <button
         onclick={toggleLanguage}
         class="p-2 rounded-xl text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors flex items-center gap-1 text-xs font-semibold"
@@ -37,7 +49,6 @@
         <span class="uppercase">{$locale || 'ru'}</span>
       </button>
 
-      <!-- Переключатель темы -->
       <button
         onclick={() => theme.toggle()}
         class="p-2 rounded-xl text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
@@ -53,6 +64,17 @@
       <div class="h-4 w-px bg-neutral-200 dark:bg-neutral-800 mx-1"></div>
 
       {#if auth.user}
+        {#if auth.user.role === 'admin'}
+          <a
+            href="/admin"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:opacity-90 transition-opacity"
+            title="Панель модерации"
+          >
+            <ShieldCheck size={15} />
+            <span class="hidden sm:inline">Модерация</span>
+          </a>
+        {/if}
+
         <a
           href="/editor"
           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-medium bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 rounded-xl hover:opacity-90 transition-opacity"
@@ -61,9 +83,8 @@
           <span>{$t('nav.write')}</span>
         </a>
 
-        <!-- Кнопка профиля с никнеймом -->
         <a
-          href="/users/{auth.user.id}"
+          href="/u/{auth.user.username}"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 text-sm font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
           title={$t('nav.profile')}
         >

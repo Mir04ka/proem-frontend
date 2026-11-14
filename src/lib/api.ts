@@ -4,6 +4,7 @@ export interface User {
   id: string;
   username: string;
   email: string;
+  role: 'user' | 'admin' | string;
   is_verified: boolean;
 }
 
@@ -19,8 +20,12 @@ export interface Article {
   author_username?: string;
   author_email?: string;
   title: string;
+  preview: string;
   content: string;
   is_published: boolean;
+  visibility: 'unlisted' | 'public';
+  moderation_status: 'none' | 'pending' | 'approved' | 'rejected';
+  moderation_reason?: string | null;
   rating: number;
   tags?: string[];
   created_at: string;
@@ -30,10 +35,13 @@ export interface Article {
 export interface Comment {
   id: string;
   article_id: string;
+  parent_id?: string | null;
   author_id: string;
   author_username: string;
   content: string;
+  replies?: Comment[];
   created_at: string;
+  updated_at?: string;
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -43,7 +51,6 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     ...(options.headers as Record<string, string>)
   };
 
-  // Если это не FormData, устанавливаем JSON content-type
   if (!(options.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
@@ -96,35 +103,65 @@ export const api = {
     }
   },
   users: {
+    list: (limit = 20, offset = 0) =>
+      request<UserProfile[]>(`/users?limit=${limit}&offset=${offset}`),
     getProfile: (id: string) => request<UserProfile>(`/users/${id}`),
+    getByNick: (nick: string) =>
+      request<UserProfile>(`/u/${encodeURIComponent(nick)}`),
     getArticles: (id: string, limit = 20, offset = 0) =>
       request<Article[]>(`/users/${id}/articles?limit=${limit}&offset=${offset}`)
   },
   articles: {
     list: (limit = 20, offset = 0) =>
       request<Article[]>(`/articles?limit=${limit}&offset=${offset}`),
-    getById: (id: string) => request<Article>(`/articles/${id}`),
-    publish: (title: string, content: string, tags: string[] = []) =>
+    getById: (id: string) => request<Article>(`/a/${id}`),
+    publish: (title: string, content: string, tags: string[] = [], isPublic = false) =>
       request<Article>('/articles', {
         method: 'POST',
-        body: JSON.stringify({ title, content, tags })
+        body: JSON.stringify({ title, content, tags, is_public: isPublic })
       }),
-    update: (id: string, title: string, content: string, tags: string[] = []) =>
-      request<Article>(`/articles/${id}`, {
+    update: (id: string, title: string, content: string, tags: string[] = [], isPublic?: boolean) =>
+      request<Article>(`/a/${id}`, {
         method: 'PUT',
-        body: JSON.stringify({ title, content, tags })
+        body: JSON.stringify({
+          title,
+          content,
+          tags,
+          ...(isPublic !== undefined ? { is_public: isPublic } : {})
+        })
       }),
     vote: (id: string, value: 1 | -1) =>
-      request<{ rating_score: number }>(`/articles/${id}/vote`, {
+      request<{ rating_score: number }>(`/a/${id}/vote`, {
         method: 'POST',
         body: JSON.stringify({ value })
       }),
     getComments: (id: string) =>
-      request<Comment[]>(`/articles/${id}/comments`),
-    addComment: (id: string, content: string) =>
-      request<Comment>(`/articles/${id}/comments`, {
+      request<Comment[]>(`/a/${id}/comments`),
+    addComment: (id: string, content: string, parentId?: string | null) =>
+      request<Comment>(`/a/${id}/comments`, {
         method: 'POST',
-        body: JSON.stringify({ content })
+        body: JSON.stringify({
+          content,
+          ...(parentId ? { parent_id: parentId } : {})
+        })
+      })
+  },
+  admin: {
+    listRequests: (limit = 20, offset = 0) =>
+      request<Article[]>(`/admin/articles/requests?limit=${limit}&offset=${offset}`),
+    approve: (id: string) =>
+      request<{ message: string }>(`/admin/articles/${id}/approve`, {
+        method: 'POST'
+      }),
+    reject: (id: string, reason?: string) =>
+      request<{ message: string }>(`/admin/articles/${id}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: reason?.trim() || null })
+      }),
+    unpublish: (id: string, reason?: string) =>
+      request<{ message: string }>(`/admin/articles/${id}/unpublish`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: reason?.trim() || null })
       })
   }
 };

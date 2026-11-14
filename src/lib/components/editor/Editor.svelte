@@ -27,7 +27,8 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { api } from '#lib/api';
-  import { Send, Check, Tag as TagIcon, X } from '@lucide/svelte';
+  import { RadioGroup } from 'bits-ui';
+  import { Send, Check, Tag as TagIcon, X, Globe, Link2 } from '@lucide/svelte';
 
   const STORAGE_KEY = 'editor_draft_v3';
 
@@ -39,6 +40,7 @@
   let milkdownEditor: Editor | null = null;
   let loading = $state(true);
   let errorMsg = $state<string | null>(null);
+  let visibilityMode = $state<'unlisted' | 'public'>('unlisted');
 
   const editArticleId = $derived(page.url.searchParams.get('id'));
   let isPublishing = $state(false);
@@ -112,6 +114,10 @@
         title = article.title;
         tags = article.tags || [];
         initialMarkdown = article.content;
+        visibilityMode =
+          article.visibility === 'public' || article.moderation_status === 'pending'
+            ? 'public'
+            : 'unlisted';
       } else {
         const draft = loadDraft();
         if (draft) {
@@ -470,14 +476,16 @@
     isPublishing = true;
     publishError = null;
 
+    const isPublic = visibilityMode === 'public';
+
     try {
       if (editArticleId) {
-        const updated = await api.articles.update(editArticleId, title.trim(), content, tags);
-        goto(`/articles/${updated.id}`);
+        const updated = await api.articles.update(editArticleId, title.trim(), content, tags, isPublic);
+        goto(`/a/${updated.id}`);
       } else {
-        const created = await api.articles.publish(title.trim(), content, tags);
+        const created = await api.articles.publish(title.trim(), content, tags, isPublic);
         localStorage.removeItem(STORAGE_KEY);
-        goto(`/articles/${created.id}`);
+        goto(`/a/${created.id}`);
       }
     } catch (err: any) {
       publishError = err.message;
@@ -545,6 +553,37 @@
           <span>{$t('editor.publish')}</span>
         {/if}
       </button>
+    </div>
+
+    <div class="mb-5 p-3 rounded-2xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/80 dark:border-neutral-800">
+      <div class="text-xs font-semibold text-neutral-500 mb-2">Доступность статьи</div>
+      <RadioGroup.Root bind:value={visibilityMode} class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <RadioGroup.Item
+          value="unlisted"
+          class="flex items-start gap-2.5 p-3 rounded-xl border text-left cursor-pointer transition-all {visibilityMode === 'unlisted'
+            ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/30'
+            : 'border-neutral-200 dark:border-neutral-700 hover:bg-white dark:hover:bg-neutral-800'}"
+        >
+          <Link2 size={16} class="mt-0.5 shrink-0 {visibilityMode === 'unlisted' ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-400'}" />
+          <div>
+            <div class="text-xs font-bold text-neutral-900 dark:text-neutral-100">Только по ссылке</div>
+            <div class="text-[11px] text-neutral-500">Публикуется сразу, не отображается в общей ленте</div>
+          </div>
+        </RadioGroup.Item>
+
+        <RadioGroup.Item
+          value="public"
+          class="flex items-start gap-2.5 p-3 rounded-xl border text-left cursor-pointer transition-all {visibilityMode === 'public'
+            ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/30'
+            : 'border-neutral-200 dark:border-neutral-700 hover:bg-white dark:hover:bg-neutral-800'}"
+        >
+          <Globe size={16} class="mt-0.5 shrink-0 {visibilityMode === 'public' ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-400'}" />
+          <div>
+            <div class="text-xs font-bold text-neutral-900 dark:text-neutral-100">Для всех</div>
+            <div class="text-[11px] text-neutral-500">Сразу доступна по ссылке, появится в ленте после апрува</div>
+          </div>
+        </RadioGroup.Item>
+      </RadioGroup.Root>
     </div>
 
     {#if publishError}

@@ -42,23 +42,21 @@
     <div class="space-y-4">
       {#each articles as article (article.id)}
         <a
-          href="/articles/{article.id}"
+          href="/a/{article.id}"
           class="block p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-400 dark:hover:border-neutral-700 transition-all group"
         >
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between mb-2 gap-4">
             <h2 class="text-xl font-bold tracking-tight group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
               {article.title}
             </h2>
-            {#if article.rating_score !== undefined}
-              <span class="inline-flex items-center gap-1 text-xs font-mono font-bold {article.rating_score >= 0 ? 'text-emerald-500' : 'text-red-500'}">
-                <ThumbsUp size={12} />
-                {article.rating_score}
-              </span>
-            {/if}
+            <span class="inline-flex items-center gap-1 text-xs font-mono font-bold shrink-0 {article.rating >= 0 ? 'text-emerald-500' : 'text-red-500'}">
+              <ThumbsUp size={12} />
+              {article.rating}
+            </span>
           </div>
 
           <p class="text-neutral-600 dark:text-neutral-400 text-sm line-clamp-2 mb-4">
-            {article.content.replace(/^[#*-]\s+/gm, '').replace(/\{#[^}]+\}/g, '').slice(0, 200)}...
+            {article.preview}
           </p>
 
           <div class="flex items-center justify-between text-xs text-neutral-400 pt-3 border-t border-neutral-100 dark:border-neutral-800">
