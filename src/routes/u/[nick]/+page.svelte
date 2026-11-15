@@ -130,7 +130,6 @@
               {/if}
               <div class="flex items-center justify-between text-xs text-neutral-400">
                 <span>{new Date(article.created_at).toLocaleDateString()}</span>
-                <span class="text-blue-500 inline-flex items-center gap-1 font-medium">Читать <ArrowRight size={12} /></span>
               </div>
             </a>
           {/each}

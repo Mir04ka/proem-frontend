@@ -87,24 +87,8 @@
       <p class="text-xs text-neutral-500">Эта страница доступна только администраторам.</p>
     </div>
   {:else}
-    <div class="flex items-center justify-between mb-8">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-          <ShieldCheck size={20} />
-        </div>
-        <div>
-          <h1 class="text-2xl font-extrabold tracking-tight">Заявки на публикацию</h1>
-          <p class="text-xs text-neutral-500">Статьи, ожидающие одобрения для показа в общей ленте</p>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onclick={loadRequests}
-        class="px-3.5 py-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800"
-      >
-        Обновить
-      </button>
+    <div class="mb-8 text-center">
+      <h1 class="text-4xl font-extrabold tracking-tight mb-3">Заявки на публикацию</h1>
     </div>
 
     {#if loading}
@@ -126,12 +110,11 @@
                   class="text-lg font-bold hover:text-blue-600 dark:hover:text-blue-400 inline-flex items-center gap-1.5"
                 >
                   <span>{article.title}</span>
-                  <ExternalLink size={14} class="text-neutral-400" />
                 </a>
                 <div class="flex items-center gap-3 text-xs text-neutral-400 mt-1">
                   <a href="/u/{article.author_username}" class="inline-flex items-center gap-1 hover:text-blue-500">
                     <User size={12} />
-                    @{article.author_username}
+                    {article.author_username}
                   </a>
                   <span class="inline-flex items-center gap-1">
                     <Calendar size={12} />

@@ -38,7 +38,7 @@
   }
 </script>
 
-<div class={depth > 0 ? 'ml-5 sm:ml-8 pl-4 border-l-2 border-neutral-200 dark:border-neutral-800' : ''}>
+<div class={depth > 0 ? 'ml-5 sm:ml-3 pl-3 border-l-2 border-neutral-200 dark:border-neutral-800' : ''}>
   <div class="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-100 dark:border-neutral-800">
     <div class="flex items-center justify-between text-xs text-neutral-400 mb-2">
       <a
@@ -74,22 +74,21 @@
 
     {#if isReplying}
       <form onsubmit={submitReply} class="mt-3 pt-3 border-t border-neutral-200/60 dark:border-neutral-700/60">
-        <textarea
-          bind:value={replyText}
-          onkeydown={handleReplyKeydown}
-          rows="2"
-          required
-          placeholder="Ответ для {comment.author_username}..."
-          class="w-full p-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs outline-none focus:ring-2 focus:ring-blue-500 resize-none mb-2"
-        ></textarea>
         <div class="flex justify-end">
+          <textarea
+            bind:value={replyText}
+            onkeydown={handleReplyKeydown}
+            rows="2"
+            required
+            placeholder="Ответ для {comment.author_username}..."
+            class="w-full mr-2 p-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+          ></textarea>
           <button
             type="submit"
             disabled={isSending || !replyText.trim()}
-            class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-medium rounded-lg transition-colors"
+            class="inline-flex w-12 h-10 mt-auto items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium text-xs rounded-xl transition-colors shadow-sm"
           >
-            <Send size={12} />
-            <span>Отправить</span>
+            <Send size={14} />
           </button>
         </div>
       </form>

@@ -9,7 +9,16 @@
   import { t } from 'svelte-i18n';
   import {
     Calendar, User, Edit3, ArrowLeft, ThumbsUp, ThumbsDown,
-    MessageSquare, Send, Link2, Clock, AlertTriangle, ShieldAlert, X, Eye
+    MessageSquare, Send, Link2, Clock, AlertTriangle, ShieldAlert, X, Eye,
+
+	ArrowBigUp,
+
+	ArrowBigDown,
+
+	Share2
+
+
+
   } from '@lucide/svelte';
 
   let article = $state<Article | null>(null);
@@ -82,13 +91,34 @@
     }
   }
 
+  // TODO протестировать работоспособность
+  async function share() {
+    let url = page.url.href;
+    const shareData = { url };
+    
+    if (navigator.canShare && navigator.canShare(shareData)) {
+      try {
+        console.log("try");
+        await navigator.share(shareData);
+      } catch (err) {
+        console.log("catch");
+        // Пользователь отменил шаринг
+        console.debug(err);
+      }
+    } else {
+      console.log("else");
+      // Фоллбек: копирование в буфер обмена, если API не поддерживается
+      await navigator.clipboard.writeText(url);
+    }
+  }
+
   async function handleVote(value: 1 | -1) {
     if (!auth.user) {
       alert('Авторизуйтесь, чтобы голосовать');
       return;
     }
     try {
-      const res = await api.articles.vote(articleId, value);
+      const res = await api.articles.vote(articleId!, value);
       if (article) article.rating = res.rating_score;
     } catch (err: any) {
       alert(err.message);
@@ -101,7 +131,7 @@
 
     isSendingComment = true;
     try {
-      const comment = await api.articles.addComment(articleId, newCommentText.trim());
+      const comment = await api.articles.addComment(articleId!, newCommentText.trim());
       if (!comment.author_username && auth.user) {
         comment.author_username = auth.user.username;
       }
@@ -117,7 +147,7 @@
 
   async function handleReplyComment(parentId: string, content: string) {
     try {
-      const reply = await api.articles.addComment(articleId, content, parentId);
+      const reply = await api.articles.addComment(articleId!, content, parentId);
       if (!reply.author_username && auth.user) {
         reply.author_username = auth.user.username;
       }
@@ -145,11 +175,6 @@
 </script>
 
 <div class="max-w-4xl mx-auto px-4 py-10">
-  <a href="/" class="inline-flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 mb-8 transition-colors">
-    <ArrowLeft size={14} />
-    {$t('article.back')}
-  </a>
-
   {#if loading}
     <div class="py-24 text-center text-neutral-400 text-sm">Загрузка статьи...</div>
   {:else if errorMsg || !article}
@@ -243,13 +268,12 @@
       </div>
 
       <div class="flex items-center gap-3 pt-8 mt-12 border-t border-neutral-100 dark:border-neutral-800">
-        <span class="text-xs font-semibold text-neutral-400 uppercase tracking-wider mr-2">{$t('article.rating')}:</span>
         <button
           onclick={() => handleVote(1)}
           class="p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-emerald-600 transition-colors"
           title="Нравится"
         >
-          <ThumbsUp size={16} />
+          <ArrowBigUp size={16} />
         </button>
         <span class="font-mono font-bold text-sm {article.rating > 0 ? 'text-emerald-500' : article.rating < 0 ? 'text-red-500' : 'text-neutral-500'}">
           {article.rating > 0 ? `+${article.rating}` : article.rating}
@@ -259,7 +283,11 @@
           class="p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-500 transition-colors"
           title="Не нравится"
         >
-          <ThumbsDown size={16} />
+          <ArrowBigDown size={16} />
+        </button>
+
+        <button onclick={share}>
+          <Share2 size={16} />
         </button>
       </div>
     </article>
@@ -267,29 +295,26 @@
     <!-- Секция комментариев -->
     <section class="mt-8 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 shadow-sm">
       <div class="flex items-center gap-2 text-lg font-bold mb-6">
-        <MessageSquare size={20} class="text-blue-500" />
         <span>{$t('article.comments')} ({totalCommentsCount})</span>
       </div>
 
       {#if auth.user}
         <form onsubmit={handleAddComment} class="mb-8">
-          <textarea
-            bind:value={newCommentText}
-            onkeydown={handleCommentKeydown}
-            rows="3"
-            required
-            placeholder={$t('article.writeComment')}
-            class="w-full p-3.5 rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/40 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none mb-2"
-          ></textarea>
           <div class="flex items-center justify-between">
-            <span class="text-[11px] text-neutral-400">Enter — отправить, Shift+Enter — перенос строки</span>
+            <textarea
+              bind:value={newCommentText}
+              onkeydown={handleCommentKeydown}
+              rows="3"
+              required
+              placeholder={$t('article.writeComment')}
+              class="w-full min-h-16 max-h-40 mr-2 p-3.5 rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/40 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            ></textarea>
             <button
               type="submit"
               disabled={isSendingComment || !newCommentText.trim()}
-              class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium text-xs rounded-xl transition-colors shadow-sm"
+              class="inline-flex w-12 h-10 mt-auto items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium text-xs rounded-xl transition-colors shadow-sm"
             >
               <Send size={14} />
-              <span>{$t('article.send')}</span>
             </button>
           </div>
         </form>

@@ -120,7 +120,7 @@
   </Toolbar.Button>
 
   {#if active.table}
-    <div class="w-px h-5 bg-neutral-200 dark:bg-neutral-800 mx-1"></div>
+    <div class="basis-full h-0"></div>
     
     <!-- Выравнивание столбца -->
     <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onSetColAlign('left')} class={btn(active.tableColAlign === 'left')} title="Выровнять столбец по левому краю">
@@ -135,19 +135,19 @@
 
     <div class="w-px h-5 bg-neutral-200 dark:bg-neutral-800 mx-1"></div>
 
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(addRowFn)} class="p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-blue-600 dark:text-blue-400" title="Добавить строку">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(addRowFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title="Добавить строку">
       <Rows size={16} />
     </Toolbar.Button>
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteRowFn)} class="p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-amber-600 dark:text-amber-400" title="Удалить строку">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteRowFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title="Удалить строку">
       <Minus size={16} />
     </Toolbar.Button>
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(addColumnFn)} class="p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-blue-600 dark:text-blue-400" title="Добавить столбец">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(addColumnFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title="Добавить столбец">
       <Columns size={16} />
     </Toolbar.Button>
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteColumnFn)} class="p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-amber-600 dark:text-amber-400" title="Удалить столбец">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteColumnFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title="Удалить столбец">
       <Minus size={16} class="rotate-90" />
     </Toolbar.Button>
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteTableFn)} class="p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-red-500" title="Удалить таблицу">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteTableFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title="Удалить таблицу">
       <Trash2 size={16} />
     </Toolbar.Button>
   {/if}
