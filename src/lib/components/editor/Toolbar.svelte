@@ -76,78 +76,77 @@
 
   <div class="w-px h-5 bg-neutral-200 dark:bg-neutral-800 mx-1"></div>
 
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onExec(boldCmd)} class={btn(active.bold)} title="Bold">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onExec(boldCmd)} class={btn(active.bold)} title={$t('editor.bold')}>
     <Bold size={16} />
   </Toolbar.Button>
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onExec(italicCmd)} class={btn(active.italic)} title="Italic">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onExec(italicCmd)} class={btn(active.italic)} title={$t('editor.italic')}>
     <Italic size={16} />
   </Toolbar.Button>
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={onUnderline} class={btn(active.underline)} title="Underline">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={onUnderline} class={btn(active.underline)} title={$t('editor.underline')}>
     <UnderlineIcon size={16} />
   </Toolbar.Button>
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onExec(strikeCmd)} class={btn(active.strike)} title="Strikethrough">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onExec(strikeCmd)} class={btn(active.strike)} title={$t('editor.strike')}>
     <Strikethrough size={16} />
   </Toolbar.Button>
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onExec(inlineCodeCmd)} class={btn(active.code)} title="Inline Code">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onExec(inlineCodeCmd)} class={btn(active.code)} title={$t('editor.inlineCode')}>
     <Code size={16} />
   </Toolbar.Button>
 
   <div class="w-px h-5 bg-neutral-200 dark:bg-neutral-800 mx-1"></div>
 
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onList('bullet')} class={btn(active.bulletList)} title="Bullet List">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onList('bullet')} class={btn(active.bulletList)} title={$t('editor.bulletList')}>
     <List size={16} />
   </Toolbar.Button>
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onList('ordered')} class={btn(active.orderedList)} title="Numbered List">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onList('ordered')} class={btn(active.orderedList)} title={$t('editor.orderedList')}>
     <ListOrdered size={16} />
   </Toolbar.Button>
 
   <div class="w-px h-5 bg-neutral-200 dark:bg-neutral-800 mx-1"></div>
 
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={onQuote} class={btn(active.quote)} title="Quote">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={onQuote} class={btn(active.quote)} title={$t('editor.quote')}>
     <Quote size={16} />
   </Toolbar.Button>
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={onCodeBlock} class={btn(active.codeBlock)} title="Code Block">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={onCodeBlock} class={btn(active.codeBlock)} title={$t('editor.codeBlock')}>
     <SquareCode size={16} />
   </Toolbar.Button>
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onExec(tableCmd)} class={btn(active.table)} title="Insert Table">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onExec(tableCmd)} class={btn(active.table)} title={$t('editor.insertTable')}>
     <TableIcon size={16} />
   </Toolbar.Button>
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={onOpenImageDialog} class={btn(false)} title="Добавить картинку">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={onOpenImageDialog} class={btn(false)} title={$t('editor.addImage')}>
     <ImageIcon size={16} />
   </Toolbar.Button>
-  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={onInsertHr} class={btn(false)} title="Разделитель (HR)">
+  <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={onInsertHr} class={btn(false)} title={$t('editor.insertHr')}>
     <Minus size={16} />
   </Toolbar.Button>
 
   {#if active.table}
     <div class="basis-full h-0"></div>
     
-    <!-- Выравнивание столбца -->
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onSetColAlign('left')} class={btn(active.tableColAlign === 'left')} title="Выровнять столбец по левому краю">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onSetColAlign('left')} class={btn(active.tableColAlign === 'left')} title={$t('editor.alignLeft')}>
       <AlignLeft size={16} />
     </Toolbar.Button>
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onSetColAlign('center')} class={btn(active.tableColAlign === 'center')} title="Выровнять столбец по центру">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onSetColAlign('center')} class={btn(active.tableColAlign === 'center')} title={$t('editor.alignCenter')}>
       <AlignCenter size={16} />
     </Toolbar.Button>
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onSetColAlign('right')} class={btn(active.tableColAlign === 'right')} title="Выровнять столбец по правому краю">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onSetColAlign('right')} class={btn(active.tableColAlign === 'right')} title={$t('editor.alignRight')}>
       <AlignRight size={16} />
     </Toolbar.Button>
 
     <div class="w-px h-5 bg-neutral-200 dark:bg-neutral-800 mx-1"></div>
 
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(addRowFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title="Добавить строку">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(addRowFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title={$t('editor.addRow')}>
       <Rows size={16} />
     </Toolbar.Button>
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteRowFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title="Удалить строку">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteRowFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title={$t('editor.deleteRow')}>
       <Minus size={16} />
     </Toolbar.Button>
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(addColumnFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title="Добавить столбец">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(addColumnFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title={$t('editor.addCol')}>
       <Columns size={16} />
     </Toolbar.Button>
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteColumnFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title="Удалить столбец">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteColumnFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title={$t('editor.deleteCol')}>
       <Minus size={16} class="rotate-90" />
     </Toolbar.Button>
-    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteTableFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title="Удалить таблицу">
+    <Toolbar.Button onmousedown={(e) => e.preventDefault()} onclick={() => onTable(deleteTableFn)} class="p-2 rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800" title={$t('editor.deleteTable')}>
       <Trash2 size={16} />
     </Toolbar.Button>
   {/if}

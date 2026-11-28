@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { get } from 'svelte/store';
+  import { t } from 'svelte-i18n';
   import { api } from '#lib/api.js';
 
   const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
@@ -24,7 +26,7 @@
 
     const cleanNick = username.trim();
     if (!USERNAME_REGEX.test(cleanNick)) {
-      errorMsg = 'Никнейм должен содержать от 3 до 20 символов: только строчные латинские буквы, цифры и _';
+      errorMsg = get(t)('auth.usernameInvalid');
       return;
     }
 
@@ -42,12 +44,12 @@
 
 <div class="max-w-md mx-auto my-16 px-4">
   <div class="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 shadow-sm">
-    <h1 class="text-2xl font-bold tracking-tight mb-2">Создать аккаунт</h1>
-    <p class="text-xs text-neutral-500 mb-6">Заполните поля для регистрации в Proem</p>
+    <h1 class="text-2xl font-bold tracking-tight mb-2">{$t('auth.registerTitle')}</h1>
+    <p class="text-xs text-neutral-500 mb-6">{$t('auth.registerSubtitle')}</p>
 
     {#if successMsg}
       <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-400 text-sm">
-        <div class="font-bold mb-1">Успешно!</div>
+        <div class="font-bold mb-1">{$t('auth.successTitle')}</div>
         {successMsg}
       </div>
     {:else}
@@ -59,7 +61,7 @@
 
       <form onsubmit={handleRegister} class="space-y-4">
         <div>
-          <label for="username" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Никнейм</label>
+          <label for="username" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.username')}</label>
           <input
             id="username"
             type="text"
@@ -68,17 +70,17 @@
             minlength="3"
             maxlength="20"
             pattern={'[a-z0-9_]{3,20}'}
-            title="От 3 до 20 символов: строчные латинские буквы, цифры и _"
+            title={$t('auth.usernameRule')}
             placeholder="john_doe"
             class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500"
           />
           <p class="mt-1 text-[11px] text-neutral-400">
-            3–20 символов: строчные латинские буквы (a-z), цифры (0-9) и «_»
+            {$t('auth.usernameHint')}
           </p>
         </div>
 
         <div>
-          <label for="email" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Email</label>
+          <label for="email" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.email')}</label>
           <input
             id="email"
             type="email"
@@ -90,7 +92,7 @@
         </div>
 
         <div>
-          <label for="password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Пароль (мин. 8 символов)</label>
+          <label for="password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.passwordMin')}</label>
           <input
             id="password"
             type="password"
@@ -107,7 +109,7 @@
           disabled={loading}
           class="w-full mt-2 py-2.5 px-4 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-medium text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
         >
-          {loading ? 'Создание аккаунта...' : 'Зарегистрироваться'}
+          {loading ? $t('auth.registering') : $t('auth.registerBtn')}
         </button>
       </form>
     {/if}

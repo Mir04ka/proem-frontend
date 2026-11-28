@@ -1,3 +1,5 @@
+import { auth, isTokenExpired } from './auth.svelte';
+
 const API_BASE_URL = 'http://localhost:8080/api/v1';
 
 export interface User {
@@ -29,6 +31,7 @@ export interface Article {
   views_count: number;
   comments_count: number;
   rating: number;
+  user_vote?: 1 | -1 | 0;
   tags?: string[];
   created_at: string;
   updated_at: string;
@@ -47,7 +50,12 @@ export interface Comment {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+  let token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+
+  if (token && isTokenExpired(token)) {
+    auth.logout();
+    token = null;
+  }
 
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string>)
@@ -68,6 +76,18 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
+
+    if (res.status === 401 && token) {
+      const isPasswordMismatch =
+        path.startsWith('/auth/login') ||
+        (path.startsWith('/auth/change-password') &&
+          errorData.error === 'invalid current password');
+
+      if (!isPasswordMismatch) {
+        auth.logout();
+      }
+    }
+
     throw new Error(errorData.error || `Ошибка сервера: ${res.status}`);
   }
 
@@ -111,7 +131,9 @@ export const api = {
     getByNick: (nick: string) =>
       request<UserProfile>(`/u/${encodeURIComponent(nick)}`),
     getArticles: (id: string, limit = 20, offset = 0) =>
-      request<Article[]>(`/users/${id}/articles?limit=${limit}&offset=${offset}`)
+      request<Article[]>(`/users/${id}/articles?limit=${limit}&offset=${offset}`),
+    getMyArticles: (limit = 50, offset = 0) =>
+      request<Article[]>(`/me/articles?limit=${limit}&offset=${offset}`)
   },
   articles: {
     list: (limit = 20, offset = 0, q = '', tag = '') => {
@@ -140,7 +162,7 @@ export const api = {
         })
       }),
     vote: (id: string, value: 1 | -1) =>
-      request<{ rating_score: number }>(`/a/${id}/vote`, {
+      request<{ rating_score: number; user_vote: 1 | -1 | 0 }>(`/a/${id}/vote`, {
         method: 'POST',
         body: JSON.stringify({ value })
       }),

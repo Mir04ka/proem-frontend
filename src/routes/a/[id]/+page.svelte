@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
+  import { get } from 'svelte/store';
   import { Dialog } from 'bits-ui';
   import { api, type Article, type Comment } from '#lib/api.js';
   import { auth } from '#lib/auth.svelte.js';
@@ -8,17 +9,8 @@
   import CommentItem from '#lib/components/CommentItem.svelte';
   import { t } from 'svelte-i18n';
   import {
-    Calendar, User, Edit3, ArrowLeft, ThumbsUp, ThumbsDown,
-    MessageSquare, Send, Link2, Clock, AlertTriangle, ShieldAlert, X, Eye,
-
-	ArrowBigUp,
-
-	ArrowBigDown,
-
-	Share2
-
-
-
+    Calendar, User, Edit3, Send, Link2, Clock, AlertTriangle, ShieldAlert, X, Eye,
+    ArrowBigUp, ArrowBigDown, Share2, Check
   } from '@lucide/svelte';
 
   let article = $state<Article | null>(null);
@@ -27,8 +19,9 @@
   let loading = $state(true);
   let errorMsg = $state<string | null>(null);
   let isSendingComment = $state(false);
+  let shareCopied = $state(false);
+  let shareTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // Админ: снятие публикации
   let isUnpublishOpen = $state(false);
   let unpublishReason = $state('');
   let isUnpublishing = $state(false);
@@ -53,6 +46,7 @@
   }
 
   $effect(() => {
+    const _userId = auth.user?.id;
     if (articleId) {
       loadArticle(articleId);
     }
@@ -91,35 +85,75 @@
     }
   }
 
-  // TODO протестировать работоспособность
-  async function share() {
-    let url = page.url.href;
-    const shareData = { url };
-    
-    if (navigator.canShare && navigator.canShare(shareData)) {
+  async function copyToClipboard(text: string): Promise<boolean> {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       try {
-        console.log("try");
-        await navigator.share(shareData);
-      } catch (err) {
-        console.log("catch");
-        // Пользователь отменил шаринг
-        console.debug(err);
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fallback below
       }
-    } else {
-      console.log("else");
-      // Фоллбек: копирование в буфер обмена, если API не поддерживается
-      await navigator.clipboard.writeText(url);
+    }
+
+    if (typeof document === 'undefined') return false;
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } finally {
+      document.body.removeChild(textarea);
+    }
+    return ok;
+  }
+
+  async function share() {
+    const url = typeof window !== 'undefined' ? window.location.href : page.url.href;
+    const shareData: ShareData = {
+      title: article?.title,
+      url
+    };
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        if (!navigator.canShare || navigator.canShare(shareData)) {
+          await navigator.share(shareData);
+          return;
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+
+    const copied = await copyToClipboard(url);
+    if (copied) {
+      shareCopied = true;
+      if (shareTimer) clearTimeout(shareTimer);
+      shareTimer = setTimeout(() => {
+        shareCopied = false;
+      }, 2000);
     }
   }
 
   async function handleVote(value: 1 | -1) {
     if (!auth.user) {
-      alert('Авторизуйтесь, чтобы голосовать');
+      alert(get(t)('article.loginToVote'));
       return;
     }
     try {
       const res = await api.articles.vote(articleId!, value);
-      if (article) article.rating = res.rating_score;
+      if (article) {
+        article = {
+          ...article,
+          rating: res.rating_score,
+          user_vote: res.user_vote ?? (article.user_vote === value ? 0 : value)
+        };
+      }
     } catch (err: any) {
       alert(err.message);
     }
@@ -176,10 +210,10 @@
 
 <div class="max-w-4xl mx-auto px-4 py-10">
   {#if loading}
-    <div class="py-24 text-center text-neutral-400 text-sm">Загрузка статьи...</div>
+    <div class="py-24 text-center text-neutral-400 text-sm">{$t('article.loading')}</div>
   {:else if errorMsg || !article}
     <div class="p-6 rounded-2xl bg-red-50 dark:bg-red-950/20 text-red-500 text-center">
-      {errorMsg || 'Статья не найдена или снята с публикации'}
+      {errorMsg || $t('article.notFound')}
     </div>
   {:else}
     <article class="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 md:p-12 shadow-sm">
@@ -196,7 +230,7 @@
             <Calendar size={14} />
             {new Date(article.created_at).toLocaleDateString()}
           </span>
-          <span class="flex items-center gap-1.5" title="Просмотры">
+          <span class="flex items-center gap-1.5" title={$t('article.views')}>
             <Eye size={14} />
             {article.views_count ?? 0}
           </span>
@@ -204,17 +238,17 @@
           {#if article.moderation_status === 'pending'}
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-medium">
               <Clock size={12} />
-              Ожидает модерации (пока по ссылке)
+              {$t('status.pending')}
             </span>
           {:else if article.moderation_status === 'rejected'}
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-medium">
               <AlertTriangle size={12} />
-              Отклонена для общей ленты (только по ссылке)
+              {$t('status.rejected')}
             </span>
           {:else if article.visibility === 'unlisted'}
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 font-medium">
               <Link2 size={12} />
-              Доступ только по ссылке
+              {$t('status.unlistedAccess')}
             </span>
           {/if}
         </div>
@@ -237,7 +271,7 @@
               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/70 transition-colors"
             >
               <ShieldAlert size={13} />
-              Снять с публикации
+              {$t('admin.unpublish')}
             </button>
           {/if}
         </div>
@@ -245,7 +279,7 @@
 
       {#if article.moderation_status === 'rejected' && article.moderation_reason}
         <div class="mb-6 p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 text-xs text-red-600 dark:text-red-400">
-          <span class="font-bold">Причина отказа в публикации:</span> {article.moderation_reason}
+          <span class="font-bold">{$t('article.rejectionReason')}</span> {article.moderation_reason}
         </div>
       {/if}
 
@@ -256,9 +290,12 @@
       {#if article.tags && article.tags.length > 0}
         <div class="flex flex-wrap gap-1.5 mb-8">
           {#each article.tags as tag}
-            <span class="px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-xs font-medium">
+            <a
+              href="/?tag={encodeURIComponent(tag)}"
+              class="px-2.5 py-1 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400 text-xs font-medium transition-colors"
+            >
               #{tag}
-            </span>
+            </a>
           {/each}
         </div>
       {/if}
@@ -269,30 +306,56 @@
 
       <div class="flex items-center gap-3 pt-8 mt-12 border-t border-neutral-100 dark:border-neutral-800">
         <button
+          type="button"
           onclick={() => handleVote(1)}
-          class="p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-emerald-600 transition-colors"
-          title="Нравится"
+          aria-pressed={article.user_vote === 1}
+          class="p-2 rounded-xl border transition-colors {article.user_vote === 1
+            ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+            : 'border-neutral-200 dark:border-neutral-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-emerald-600'}"
+          title={$t('article.like')}
         >
-          <ArrowBigUp size={16} />
+          <ArrowBigUp
+            size={18}
+            fill={article.user_vote === 1 ? 'currentColor' : 'none'}
+          />
         </button>
+
         <span class="font-mono font-bold text-sm {article.rating > 0 ? 'text-emerald-500' : article.rating < 0 ? 'text-red-500' : 'text-neutral-500'}">
           {article.rating > 0 ? `+${article.rating}` : article.rating}
         </span>
+
         <button
+          type="button"
           onclick={() => handleVote(-1)}
-          class="p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-500 transition-colors"
-          title="Не нравится"
+          aria-pressed={article.user_vote === -1}
+          class="p-2 rounded-xl border transition-colors {article.user_vote === -1
+            ? 'border-red-500 bg-red-500/15 text-red-600 dark:text-red-400'
+            : 'border-neutral-200 dark:border-neutral-800 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-500'}"
+          title={$t('article.dislike')}
         >
-          <ArrowBigDown size={16} />
+          <ArrowBigDown
+            size={18}
+            fill={article.user_vote === -1 ? 'currentColor' : 'none'}
+          />
         </button>
 
-        <button onclick={share}>
-          <Share2 size={16} />
+        <button
+          type="button"
+          onclick={share}
+          class="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          title={$t('article.share')}
+        >
+          {#if shareCopied}
+            <Check size={16} class="text-emerald-600 dark:text-emerald-400" />
+            <span class="text-emerald-600 dark:text-emerald-400">{$t('article.linkCopied')}</span>
+          {:else}
+            <Share2 size={16} />
+            <span>{$t('article.share')}</span>
+          {/if}
         </button>
       </div>
     </article>
 
-    <!-- Секция комментариев -->
     <section class="mt-8 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 shadow-sm">
       <div class="flex items-center gap-2 text-lg font-bold mb-6">
         <span>{$t('article.comments')} ({totalCommentsCount})</span>
@@ -312,7 +375,8 @@
             <button
               type="submit"
               disabled={isSendingComment || !newCommentText.trim()}
-              class="inline-flex w-12 h-10 mt-auto items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium text-xs rounded-xl transition-colors shadow-sm"
+              title={$t('article.send')}
+              class="inline-flex w-12 h-10 mt-auto items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium text-xs rounded-xl transition-colors shadow-sm"
             >
               <Send size={14} />
             </button>
@@ -320,7 +384,7 @@
         </form>
       {:else}
         <div class="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/50 text-center text-xs text-neutral-500 mb-6">
-          <a href="/login" class="text-blue-500 font-semibold hover:underline">Войдите</a>, чтобы оставлять комментарии.
+          <a href="/login" class="text-blue-500 font-semibold hover:underline">{$t('article.loginLink')}</a>{$t('article.loginToComment')}
         </div>
       {/if}
 
@@ -339,7 +403,6 @@
   {/if}
 </div>
 
-<!-- Диалог снятия публикации админом -->
 <Dialog.Root bind:open={isUnpublishOpen}>
   <Dialog.Portal>
     <Dialog.Overlay class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
@@ -347,7 +410,7 @@
       <div class="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800 mb-4">
         <Dialog.Title class="text-lg font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
           <ShieldAlert size={18} />
-          Снять статью с публикации
+          {$t('admin.unpublishTitle')}
         </Dialog.Title>
         <Dialog.Close class="p-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-500">
           <X size={18} />
@@ -355,19 +418,19 @@
       </div>
 
       <Dialog.Description class="text-xs text-neutral-500 dark:text-neutral-400 mb-4">
-        После снятия с публикации статья станет полностью недоступной даже по прямой ссылке.
+        {$t('admin.unpublishDesc')}
       </Dialog.Description>
 
       <textarea
         bind:value={unpublishReason}
         rows="3"
-        placeholder="Причина снятия (необязательно)"
+        placeholder={$t('admin.reasonPlaceholder')}
         class="w-full p-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-red-500 resize-none mb-5"
       ></textarea>
 
       <div class="flex items-center justify-end gap-2">
         <Dialog.Close class="px-4 py-2 rounded-xl text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800">
-          Отмена
+          {$t('common.cancel')}
         </Dialog.Close>
         <button
           type="button"
@@ -375,7 +438,7 @@
           disabled={isUnpublishing}
           class="px-4 py-2 rounded-xl text-sm font-medium bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white"
         >
-          {isUnpublishing ? 'Снятие...' : 'Снять с публикации'}
+          {isUnpublishing ? $t('admin.unpublishing') : $t('admin.unpublish')}
         </button>
       </div>
     </Dialog.Content>

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { t } from 'svelte-i18n';
   import { api, type UserProfile } from '#lib/api.js';
-  import { Calendar, ArrowRight, Users as UsersIcon } from '@lucide/svelte';
+  import { Calendar } from '@lucide/svelte';
 
   const LIMIT = 20;
 
@@ -39,18 +40,18 @@
 
 <div class="max-w-4xl mx-auto px-4 py-12">
   <div class="mb-8 text-center">
-    <h1 class="text-4xl font-extrabold tracking-tight mb-3">Авторы</h1>
+    <h1 class="text-4xl font-extrabold tracking-tight mb-3">{$t('users.title')}</h1>
   </div>
 
   {#if loading}
-    <div class="py-20 text-center text-neutral-400 text-sm">Загрузка пользователей...</div>
+    <div class="py-20 text-center text-neutral-400 text-sm">{$t('users.loading')}</div>
   {:else if errorMsg}
     <div class="p-4 rounded-2xl bg-red-50 dark:bg-red-950/20 text-red-500 text-sm text-center">
       {errorMsg}
     </div>
   {:else if users.length === 0}
     <div class="py-16 text-center border border-dashed border-neutral-200 dark:border-neutral-800 rounded-3xl text-sm text-neutral-400">
-      Пользователей пока нет.
+      {$t('users.empty')}
     </div>
   {:else}
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -68,7 +69,7 @@
             </div>
             <div class="flex items-center gap-1 text-xs text-neutral-400 mt-0.5">
               <Calendar size={12} />
-              <span>с {new Date(user.created_at).toLocaleDateString()}</span>
+              <span>{$t('users.since', { values: { date: new Date(user.created_at).toLocaleDateString() } })}</span>
             </div>
           </div>
         </a>
@@ -83,7 +84,7 @@
           disabled={loadingMore}
           class="px-5 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50"
         >
-          {loadingMore ? 'Загрузка...' : 'Показать ещё'}
+          {loadingMore ? $t('common.loading') : $t('users.loadMore')}
         </button>
       </div>
     {/if}

@@ -2,6 +2,8 @@
   import { Tabs } from 'bits-ui';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
+  import { get } from 'svelte/store';
+  import { t } from 'svelte-i18n';
   import { api } from '#lib/api.js';
   import { auth } from '#lib/auth.svelte.js';
 
@@ -18,13 +20,11 @@
     }
   });
 
-  // Состояние входа
   let loginEmail = $state('');
   let loginPassword = $state('');
   let loginError = $state<string | null>(null);
   let loginLoading = $state(false);
 
-  // Состояние регистрации
   let regUsername = $state('');
   let regEmail = $state('');
   let regPassword = $state('');
@@ -62,7 +62,7 @@
 
     const cleanNick = regUsername.trim();
     if (!USERNAME_REGEX.test(cleanNick)) {
-      regError = 'Никнейм должен содержать от 3 до 20 символов: только строчные латинские буквы, цифры и _';
+      regError = get(t)('auth.usernameInvalid');
       return;
     }
 
@@ -90,7 +90,7 @@
             data-[state=active]:shadow-sm
             text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200"
         >
-          Вход
+          {$t('auth.loginTab')}
         </Tabs.Trigger>
         <Tabs.Trigger
           value="register"
@@ -100,13 +100,12 @@
             data-[state=active]:shadow-sm
             text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200"
         >
-          Регистрация
+          {$t('auth.registerTab')}
         </Tabs.Trigger>
       </Tabs.List>
 
-      <!-- Вкладка: Вход -->
       <Tabs.Content value="login">
-        <h1 class="text-2xl font-bold tracking-tight mb-4">Войти в аккаунт</h1>
+        <h1 class="text-2xl font-bold tracking-tight mb-4">{$t('auth.loginTitle')}</h1>
 
         {#if loginError}
           <div class="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs">
@@ -116,7 +115,7 @@
 
         <form onsubmit={handleLogin} class="space-y-4">
           <div>
-            <label for="login-email" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Почта</label>
+            <label for="login-email" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.email')}</label>
             <input
               id="login-email"
               type="email"
@@ -129,7 +128,7 @@
           </div>
 
           <div>
-            <label for="login-password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Пароль</label>
+            <label for="login-password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.password')}</label>
             <input
               id="login-password"
               type="password"
@@ -146,25 +145,24 @@
             disabled={loginLoading}
             class="w-full mt-2 py-2.5 px-4 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-medium text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
           >
-            {loginLoading ? 'Вход...' : 'Войти'}
+            {loginLoading ? $t('auth.loggingIn') : $t('auth.loginBtn')}
           </button>
         </form>
       </Tabs.Content>
 
-      <!-- Вкладка: Регистрация -->
       <Tabs.Content value="register">
-        <h1 class="text-2xl font-bold tracking-tight mb-4">Создать аккаунт</h1>
+        <h1 class="text-2xl font-bold tracking-tight mb-4">{$t('auth.registerTitle')}</h1>
 
         {#if regSuccess}
           <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-400 text-sm">
-            <div class="font-bold mb-1">Успешно!</div>
+            <div class="font-bold mb-1">{$t('auth.successTitle')}</div>
             <p class="mb-3">{regSuccess}</p>
             <button
               type="button"
               onclick={() => { activeTab = 'login'; regSuccess = null; }}
               class="text-xs font-semibold underline hover:opacity-80"
             >
-              Перейти ко входу
+              {$t('auth.goToLogin')}
             </button>
           </div>
         {:else}
@@ -176,7 +174,7 @@
 
           <form onsubmit={handleRegister} class="space-y-4">
             <div>
-              <label for="reg-username" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Никнейм</label>
+              <label for="reg-username" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.username')}</label>
               <input
                 id="reg-username"
                 type="text"
@@ -186,17 +184,17 @@
                 minlength="3"
                 maxlength="20"
                 pattern={'[a-z0-9_]{3,20}'}
-                title="От 3 до 20 символов: строчные латинские буквы, цифры и _"
+                title={$t('auth.usernameRule')}
                 placeholder="john_doe"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500"
               />
               <p class="mt-1 text-[11px] text-neutral-400">
-                Строчные латинские буквы (a-z), цифры (0-9) и «_»
+                {$t('auth.usernameHint')}
               </p>
             </div>
 
             <div>
-              <label for="reg-email" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Почта</label>
+              <label for="reg-email" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.email')}</label>
               <input
                 id="reg-email"
                 type="email"
@@ -209,7 +207,7 @@
             </div>
 
             <div>
-              <label for="reg-password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Пароль</label>
+              <label for="reg-password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.password')}</label>
               <input
                 id="reg-password"
                 type="password"
@@ -227,7 +225,7 @@
               disabled={regLoading}
               class="w-full mt-2 py-2.5 px-4 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-medium text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
-              {regLoading ? 'Создание аккаунта...' : 'Зарегистрироваться'}
+              {regLoading ? $t('auth.registering') : $t('auth.registerBtn')}
             </button>
           </form>
         {/if}

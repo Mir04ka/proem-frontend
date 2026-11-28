@@ -3,20 +3,12 @@
 	import { theme } from '#lib/theme.svelte.js';
 	import { t, locale } from 'svelte-i18n';
 	import {
-		PenSquare,
 		LogOut,
 		LogIn,
-		UserPlus,
-		BookOpen,
 		Sun,
 		Moon,
 		Globe,
-		User as UserIcon,
-		Users,
-		ShieldCheck,
-
 		SquarePen
-
 	} from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 
@@ -41,21 +33,22 @@
 		<div class="flex items-center gap-4">
 			<a
 				href="/"
-				class="flex items-center gap-2 text-lg font-bold tracking-tight text-neutral-900 dark:text-neutral-100"
+				class="inline-flex items-center text-2xl font-bold leading-none tracking-tight text-neutral-900 dark:text-neutral-100"
 			>
-				<span class="text-2xl">Proem</span>
+				Proem
 			</a>
 
 			<a
 				href="/users"
-				class="mt-auto inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
+				class="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
 			>
-				<span class="hidden sm:inline">Авторы</span>
+				<span class="hidden sm:inline">{$t('nav.authors')}</span>
 			</a>
 		</div>
 
 		<nav class="flex items-center gap-2 sm:gap-3">
 			<button
+				type="button"
 				onclick={toggleLanguage}
 				class="flex items-center gap-1 rounded-xl p-2 text-xs font-semibold text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
 				title={$t('nav.language')}
@@ -65,6 +58,7 @@
 			</button>
 
 			<button
+				type="button"
 				onclick={() => theme.toggle()}
 				class="rounded-xl p-2 text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
 				title={$t('nav.theme')}
@@ -84,7 +78,7 @@
 						href="/admin"
 						class="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
 					>
-						<span class="hidden sm:inline">Модерация</span>
+						<span class="hidden sm:inline">{$t('nav.moderation')}</span>
 					</a>
 				{/if}
 
@@ -105,6 +99,7 @@
 				</a>
 
 				<button
+					type="button"
 					onclick={handleLogout}
 					class="rounded-xl p-2 text-neutral-500 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
 					title={$t('nav.logout')}

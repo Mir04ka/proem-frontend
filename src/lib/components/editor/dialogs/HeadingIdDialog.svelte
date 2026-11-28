@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Dialog } from 'bits-ui';
+  import { t } from 'svelte-i18n';
   import { Hash, X } from '@lucide/svelte';
   import { cleanHeadingId } from '../plugins/heading-id';
 
@@ -38,7 +39,7 @@
       <div class="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800 mb-4">
         <Dialog.Title class="text-lg font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
           <Hash size={18} class="text-blue-500" />
-          ID якоря заголовка
+          {$t('editor.headingIdTitle')}
         </Dialog.Title>
         <Dialog.Close class="p-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-500">
           <X size={18} />
@@ -46,7 +47,7 @@
       </div>
 
       <Dialog.Description class="text-xs text-neutral-500 dark:text-neutral-400 mb-4">
-        Задает имя якоря (#slug). При переходе по ссылке страница автоматически сместится к этому заголовку.
+        {$t('editor.headingIdDesc')}
       </Dialog.Description>
 
       <div class="relative mb-6">
@@ -67,18 +68,18 @@
             onclick={handleRemove} 
             class="px-4 py-2 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 mr-auto"
           >
-            Удалить ID
+            {$t('editor.removeId')}
           </button>
         {/if}
         <Dialog.Close class="px-4 py-2 rounded-xl text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800">
-          Отмена
+          {$t('common.cancel')}
         </Dialog.Close>
         <button 
           type="button" 
           onclick={handleSave} 
           class="px-4 py-2 rounded-xl text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white"
         >
-          Сохранить
+          {$t('common.save')}
         </button>
       </div>
 

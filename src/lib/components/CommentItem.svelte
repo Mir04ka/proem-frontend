@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Comment } from '#lib/api.js';
   import { auth } from '#lib/auth.svelte.js';
+  import { t } from 'svelte-i18n';
   import { Reply, Send, X } from '@lucide/svelte';
   import CommentItem from './CommentItem.svelte';
 
@@ -63,10 +64,10 @@
         >
           {#if isReplying}
             <X size={13} />
-            <span>Отмена</span>
+            <span>{$t('common.cancel')}</span>
           {:else}
             <Reply size={13} />
-            <span>Ответить</span>
+            <span>{$t('article.reply')}</span>
           {/if}
         </button>
       </div>
@@ -80,13 +81,14 @@
             onkeydown={handleReplyKeydown}
             rows="2"
             required
-            placeholder="Ответ для {comment.author_username}..."
+            placeholder={$t('article.replyPlaceholder', { values: { username: comment.author_username } })}
             class="w-full mr-2 p-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs outline-none focus:ring-2 focus:ring-blue-500 resize-none"
           ></textarea>
           <button
             type="submit"
             disabled={isSending || !replyText.trim()}
-            class="inline-flex w-12 h-10 mt-auto items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium text-xs rounded-xl transition-colors shadow-sm"
+            title={$t('article.send')}
+            class="inline-flex w-12 h-10 mt-auto items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium text-xs rounded-xl transition-colors shadow-sm"
           >
             <Send size={14} />
           </button>

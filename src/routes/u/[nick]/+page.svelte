@@ -2,13 +2,15 @@
   import { page } from '$app/state';
   import { api, type UserProfile, type Article } from '#lib/api.js';
   import { auth } from '#lib/auth.svelte.js';
+  import ArticleCard from '#lib/components/ArticleCard.svelte';
   import { t } from 'svelte-i18n';
-  import { Calendar, Lock, ArrowRight } from '@lucide/svelte';
+  import { Calendar } from '@lucide/svelte';
 
   let profile = $state<UserProfile | null>(null);
   let articles = $state<Article[]>([]);
   let loading = $state(true);
   let errorMsg = $state<string | null>(null);
+  let filterTab = $state<'all' | 'public' | 'unlisted'>('all');
 
   let oldPassword = $state('');
   let newPassword = $state('');
@@ -18,12 +20,29 @@
   const nick = $derived(page.params.nick);
   const isOwner = $derived(Boolean(auth.user && profile && auth.user.id === profile.id));
 
+  const publicArticles = $derived(
+    articles.filter((a) => a.visibility === 'public' && a.moderation_status === 'approved')
+  );
+  const unlistedArticles = $derived(
+    articles.filter((a) => a.visibility !== 'public' || a.moderation_status !== 'approved')
+  );
+  const visibleArticles = $derived(
+    !isOwner || filterTab === 'all'
+      ? articles
+      : filterTab === 'public'
+        ? publicArticles
+        : unlistedArticles
+  );
+
   async function fetchUserData(username: string) {
     loading = true;
     errorMsg = null;
     try {
       const prof = await api.users.getByNick(username);
-      const arts = await api.users.getArticles(prof.id);
+      const arts =
+        auth.user && auth.user.id === prof.id
+          ? await api.users.getMyArticles()
+          : await api.users.getArticles(prof.id);
       profile = prof;
       articles = arts;
     } catch (e: any) {
@@ -36,6 +55,8 @@
   }
 
   $effect(() => {
+    if (!auth.isReady) return;
+    const _userId = auth.user?.id;
     if (nick) {
       fetchUserData(nick);
     }
@@ -59,10 +80,10 @@
 
 <div class="max-w-4xl mx-auto px-4 py-12">
   {#if loading}
-    <div class="py-20 text-center text-neutral-400">Загрузка профиля...</div>
+    <div class="py-20 text-center text-neutral-400">{$t('user.loading')}</div>
   {:else if errorMsg || !profile}
     <div class="p-6 rounded-2xl bg-red-50 dark:bg-red-950/20 text-red-500 text-center">
-      {errorMsg || 'Пользователь не найден'}
+      {errorMsg || $t('user.notFound')}
     </div>
   {:else}
     <div class="p-8 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm mb-10 flex flex-col sm:flex-row items-center gap-6">
@@ -113,25 +134,52 @@
     {/if}
 
     <div>
-      <h2 class="text-xl font-bold tracking-tight mb-4">{$t('user.articles')} ({articles.length})</h2>
-      {#if articles.length === 0}
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-xl font-bold tracking-tight">
+          {$t('user.articles')} ({visibleArticles.length})
+        </h2>
+
+        {#if isOwner}
+          <div class="inline-flex gap-1 p-1 rounded-xl bg-neutral-100 dark:bg-neutral-800/70 text-xs font-semibold">
+            <button
+              type="button"
+              onclick={() => (filterTab = 'all')}
+              class="px-3 py-1.5 rounded-lg transition-colors {filterTab === 'all'
+                ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
+                : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}"
+            >
+              {$t('user.allTab')} ({articles.length})
+            </button>
+            <button
+              type="button"
+              onclick={() => (filterTab = 'public')}
+              class="px-3 py-1.5 rounded-lg transition-colors {filterTab === 'public'
+                ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
+                : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}"
+            >
+              {$t('user.publicTab')} ({publicArticles.length})
+            </button>
+            <button
+              type="button"
+              onclick={() => (filterTab = 'unlisted')}
+              class="px-3 py-1.5 rounded-lg transition-colors {filterTab === 'unlisted'
+                ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
+                : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}"
+            >
+              {$t('user.unlistedTab')} ({unlistedArticles.length})
+            </button>
+          </div>
+        {/if}
+      </div>
+
+      {#if visibleArticles.length === 0}
         <div class="text-center py-12 border border-dashed border-neutral-200 dark:border-neutral-800 rounded-2xl text-xs text-neutral-400">
           {$t('user.noArticles')}
         </div>
       {:else}
-        <div class="space-y-3">
-          {#each articles as article (article.id)}
-            <a href="/a/{article.id}" class="block p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-400 transition-colors">
-              <h3 class="font-bold text-base mb-1">{article.title}</h3>
-              {#if article.preview}
-                <p class="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-2 mb-3">
-                  {article.preview}
-                </p>
-              {/if}
-              <div class="flex items-center justify-between text-xs text-neutral-400">
-                <span>{new Date(article.created_at).toLocaleDateString()}</span>
-              </div>
-            </a>
+        <div class="space-y-4">
+          {#each visibleArticles as article (article.id)}
+            <ArticleCard {article} showAuthor={false} showStatus={isOwner} />
           {/each}
         </div>
       {/if}

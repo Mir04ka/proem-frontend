@@ -1,6 +1,8 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
+  import { get } from 'svelte/store';
+  import { t } from 'svelte-i18n';
   import { api } from '#lib/api.js';
 
   let errorMsg = $state<string | null>(null);
@@ -16,7 +18,7 @@
         goto(`/u/${profile.username}`, { replaceState: true });
       })
       .catch((err: any) => {
-        errorMsg = err.message || 'Пользователь не найден';
+        errorMsg = err.message || get(t)('user.notFound');
       });
   });
 </script>
@@ -27,6 +29,6 @@
       {errorMsg}
     </div>
   {:else}
-    <div class="text-sm text-neutral-400">Перенаправление на профиль...</div>
+    <div class="text-sm text-neutral-400">{$t('common.redirecting')}</div>
   {/if}
 </div>
