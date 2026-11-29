@@ -1,41 +1,47 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { page } from '$app/state';
   import { t } from 'svelte-i18n';
   import { api, type UserProfile } from '#lib/api.js';
+  import Pagination from '#lib/components/Pagination.svelte';
   import { Calendar } from '@lucide/svelte';
 
-  const LIMIT = 20;
+  const PAGE_SIZE = 20;
 
   let users = $state<UserProfile[]>([]);
+  let totalUsers = $state(0);
   let loading = $state(true);
-  let loadingMore = $state(false);
-  let hasMore = $state(false);
   let errorMsg = $state<string | null>(null);
+  let latestRequestId = 0;
 
-  onMount(async () => {
-    try {
-      const data = await api.users.list(LIMIT, 0);
-      users = data;
-      hasMore = data.length === LIMIT;
-    } catch (e: any) {
-      errorMsg = e.message;
-    } finally {
-      loading = false;
-    }
+  const currentPage = $derived.by(() => {
+    const raw = Number(page.url.searchParams.get('page') ?? '1');
+    return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1;
   });
 
-  async function loadMore() {
-    loadingMore = true;
+  async function fetchUsers(pageNum: number) {
+    const reqId = ++latestRequestId;
+    loading = true;
+    errorMsg = null;
     try {
-      const next = await api.users.list(LIMIT, users.length);
-      users = [...users, ...next];
-      hasMore = next.length === LIMIT;
+      const res = await api.users.list(PAGE_SIZE, (pageNum - 1) * PAGE_SIZE);
+      if (reqId === latestRequestId) {
+        users = res.items;
+        totalUsers = res.total;
+      }
     } catch (e: any) {
-      errorMsg = e.message;
+      if (reqId === latestRequestId) {
+        errorMsg = e.message;
+      }
     } finally {
-      loadingMore = false;
+      if (reqId === latestRequestId) {
+        loading = false;
+      }
     }
   }
+
+  $effect(() => {
+    fetchUsers(currentPage);
+  });
 </script>
 
 <div class="max-w-4xl mx-auto px-4 py-12">
@@ -76,17 +82,11 @@
       {/each}
     </div>
 
-    {#if hasMore}
-      <div class="mt-6 flex justify-center">
-        <button
-          type="button"
-          onclick={loadMore}
-          disabled={loadingMore}
-          class="px-5 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50"
-        >
-          {loadingMore ? $t('common.loading') : $t('users.loadMore')}
-        </button>
-      </div>
-    {/if}
+    <Pagination
+      {currentPage}
+      totalItems={totalUsers}
+      pageSize={PAGE_SIZE}
+      getPageHref={(p) => (p > 1 ? `/users?page=${p}` : '/users')}
+    />
   {/if}
 </div>

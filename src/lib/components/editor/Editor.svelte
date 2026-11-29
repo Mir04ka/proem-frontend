@@ -532,11 +532,49 @@
   />
 
   <div class="relative min-h-[650px] rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 md:p-12 shadow-sm">
-    <div class="flex items-center justify-between mb-4">
-      <div class="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-        {editArticleId ? $t('editor.editArticle') : $t('editor.newArticle')}
-      </div>
+    <div class="mb-5 p-3 rounded-2xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/80 dark:border-neutral-800">
+      <div class="text-xs font-semibold text-neutral-500 mb-2">Доступность статьи</div>
+      <RadioGroup.Root bind:value={visibilityMode} class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <RadioGroup.Item
+          value="unlisted"
+          class="flex items-start gap-2.5 p-3 rounded-xl border text-left cursor-pointer transition-all {visibilityMode === 'unlisted'
+            ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/30'
+            : 'border-neutral-200 dark:border-neutral-700 hover:bg-white dark:hover:bg-neutral-800'}"
+        >
+          <Link2 size={16} class="mt-0.5 shrink-0 {visibilityMode === 'unlisted' ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-400'}" />
+          <div>
+            <div class="text-xs font-bold text-neutral-900 dark:text-neutral-100">Только по ссылке</div>
+          </div>
+        </RadioGroup.Item>
 
+        <RadioGroup.Item
+          value="public"
+          class="flex items-start gap-2.5 p-3 rounded-xl border text-left cursor-pointer transition-all {visibilityMode === 'public'
+            ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/30'
+            : 'border-neutral-200 dark:border-neutral-700 hover:bg-white dark:hover:bg-neutral-800'}"
+        >
+          <Globe size={16} class="mt-0.5 shrink-0 {visibilityMode === 'public' ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-400'}" />
+          <div>
+            <div class="text-xs font-bold text-neutral-900 dark:text-neutral-100">Для всех</div>
+          </div>
+        </RadioGroup.Item>
+      </RadioGroup.Root>
+    </div>
+
+    {#if publishError}
+      <div class="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-600 text-xs">
+        {publishError}
+      </div>
+    {/if}
+
+    <div class="flex items-start justify-between mb-4">
+      <input
+        type="text"
+        bind:value={title}
+        placeholder={$t('editor.titlePlaceholder')}
+        class="w-full bg-transparent text-3xl md:text-4xl font-extrabold tracking-tight text-neutral-900 dark:text-neutral-50 placeholder:text-neutral-300 dark:placeholder:text-neutral-700 outline-none pb-2 mb-3 border-b border-neutral-100 dark:border-neutral-800/80"
+      />
+      
       <button
         type="button"
         onclick={handlePublishOrUpdate}
@@ -554,50 +592,6 @@
         {/if}
       </button>
     </div>
-
-    <div class="mb-5 p-3 rounded-2xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/80 dark:border-neutral-800">
-      <div class="text-xs font-semibold text-neutral-500 mb-2">Доступность статьи</div>
-      <RadioGroup.Root bind:value={visibilityMode} class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <RadioGroup.Item
-          value="unlisted"
-          class="flex items-start gap-2.5 p-3 rounded-xl border text-left cursor-pointer transition-all {visibilityMode === 'unlisted'
-            ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/30'
-            : 'border-neutral-200 dark:border-neutral-700 hover:bg-white dark:hover:bg-neutral-800'}"
-        >
-          <Link2 size={16} class="mt-0.5 shrink-0 {visibilityMode === 'unlisted' ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-400'}" />
-          <div>
-            <div class="text-xs font-bold text-neutral-900 dark:text-neutral-100">Только по ссылке</div>
-            <div class="text-[11px] text-neutral-500">Публикуется сразу, не отображается в общей ленте</div>
-          </div>
-        </RadioGroup.Item>
-
-        <RadioGroup.Item
-          value="public"
-          class="flex items-start gap-2.5 p-3 rounded-xl border text-left cursor-pointer transition-all {visibilityMode === 'public'
-            ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/30'
-            : 'border-neutral-200 dark:border-neutral-700 hover:bg-white dark:hover:bg-neutral-800'}"
-        >
-          <Globe size={16} class="mt-0.5 shrink-0 {visibilityMode === 'public' ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-400'}" />
-          <div>
-            <div class="text-xs font-bold text-neutral-900 dark:text-neutral-100">Для всех</div>
-            <div class="text-[11px] text-neutral-500">Сразу доступна по ссылке, появится в ленте после апрува</div>
-          </div>
-        </RadioGroup.Item>
-      </RadioGroup.Root>
-    </div>
-
-    {#if publishError}
-      <div class="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-600 text-xs">
-        {publishError}
-      </div>
-    {/if}
-
-    <input
-      type="text"
-      bind:value={title}
-      placeholder={$t('editor.titlePlaceholder')}
-      class="w-full bg-transparent text-3xl md:text-4xl font-extrabold tracking-tight text-neutral-900 dark:text-neutral-50 placeholder:text-neutral-300 dark:placeholder:text-neutral-700 outline-none pb-2 mb-3 border-b border-neutral-100 dark:border-neutral-800/80"
-    />
 
     <!-- Поле управления тегами -->
     <div class="flex flex-wrap items-center gap-2 mb-6">

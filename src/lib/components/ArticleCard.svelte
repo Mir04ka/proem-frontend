@@ -6,7 +6,7 @@
 
   interface Props {
     article: Article;
-    activeTag?: string;
+    activeTags?: string[];
     getTagHref?: (tag: string) => string;
     showStatus?: boolean;
     showAuthor?: boolean;
@@ -15,7 +15,7 @@
 
   let {
     article,
-    activeTag = '',
+    activeTags = [],
     getTagHref = (tag: string) => `/?tag=${encodeURIComponent(tag)}`,
     showStatus = false,
     showAuthor = true,
@@ -25,6 +25,11 @@
   const authorHref = $derived(
     article.author_username ? `/u/${article.author_username}` : `/users/${article.author_id}`
   );
+
+  function isTagActive(tag: string): boolean {
+    const lower = tag.toLowerCase();
+    return activeTags.some((item) => item.toLowerCase() === lower);
+  }
 </script>
 
 <article class="relative p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-400 dark:hover:border-neutral-700 transition-all group">
@@ -73,7 +78,7 @@
       {#each article.tags as tag}
         <a
           href={getTagHref(tag)}
-          class="px-2 py-0.5 rounded-md text-xs font-medium transition-colors {activeTag.toLowerCase() === tag.toLowerCase()
+          class="px-2 py-0.5 rounded-md text-xs font-medium transition-colors {isTagActive(tag)
             ? 'bg-blue-600 text-white'
             : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400'}"
         >

@@ -3,14 +3,17 @@
   import { api, type UserProfile, type Article } from '#lib/api.js';
   import { auth } from '#lib/auth.svelte.js';
   import ArticleCard from '#lib/components/ArticleCard.svelte';
+  import Pagination from '#lib/components/Pagination.svelte';
   import { t } from 'svelte-i18n';
   import { Calendar } from '@lucide/svelte';
 
+  const PAGE_SIZE = 10;
+
   let profile = $state<UserProfile | null>(null);
   let articles = $state<Article[]>([]);
+  let totalArticles = $state(0);
   let loading = $state(true);
   let errorMsg = $state<string | null>(null);
-  let filterTab = $state<'all' | 'public' | 'unlisted'>('all');
 
   let oldPassword = $state('');
   let newPassword = $state('');
@@ -20,45 +23,70 @@
   const nick = $derived(page.params.nick);
   const isOwner = $derived(Boolean(auth.user && profile && auth.user.id === profile.id));
 
-  const publicArticles = $derived(
-    articles.filter((a) => a.visibility === 'public' && a.moderation_status === 'approved')
-  );
-  const unlistedArticles = $derived(
-    articles.filter((a) => a.visibility !== 'public' || a.moderation_status !== 'approved')
-  );
-  const visibleArticles = $derived(
-    !isOwner || filterTab === 'all'
-      ? articles
-      : filterTab === 'public'
-        ? publicArticles
-        : unlistedArticles
-  );
+  const filterTab = $derived.by<'all' | 'public' | 'unlisted'>(() => {
+    const raw = page.url.searchParams.get('tab');
+    if (raw === 'public' || raw === 'unlisted') return raw;
+    return 'all';
+  });
 
-  async function fetchUserData(username: string) {
+  const currentPage = $derived.by(() => {
+    const raw = Number(page.url.searchParams.get('page') ?? '1');
+    return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1;
+  });
+
+  function buildProfileUrl(tab: 'all' | 'public' | 'unlisted', pageNum: number): string {
+    const params = new URLSearchParams();
+    if (tab !== 'all') params.set('tab', tab);
+    if (pageNum > 1) params.set('page', String(pageNum));
+    const qs = params.toString();
+    return qs ? `/u/${nick}?${qs}` : `/u/${nick}`;
+  }
+
+  let latestRequestId = 0;
+
+  async function fetchUserData(
+    username: string,
+    tab: 'all' | 'public' | 'unlisted',
+    pageNum: number
+  ) {
+    const reqId = ++latestRequestId;
     loading = true;
     errorMsg = null;
     try {
-      const prof = await api.users.getByNick(username);
-      const arts =
-        auth.user && auth.user.id === prof.id
-          ? await api.users.getMyArticles()
-          : await api.users.getArticles(prof.id);
-      profile = prof;
-      articles = arts;
+      const prof = profile?.username === username ? profile : await api.users.getByNick(username);
+      const offset = (pageNum - 1) * PAGE_SIZE;
+      const owner = Boolean(auth.user && auth.user.id === prof.id);
+
+      const res = owner
+        ? await api.users.getMyArticles(PAGE_SIZE, offset, tab)
+        : await api.users.getArticles(prof.id, PAGE_SIZE, offset, 'all');
+
+      if (reqId === latestRequestId) {
+        profile = prof;
+        articles = res.items;
+        totalArticles = res.total;
+      }
     } catch (e: any) {
-      profile = null;
-      articles = [];
-      errorMsg = e.message;
+      if (reqId === latestRequestId) {
+        profile = null;
+        articles = [];
+        totalArticles = 0;
+        errorMsg = e.message;
+      }
     } finally {
-      loading = false;
+      if (reqId === latestRequestId) {
+        loading = false;
+      }
     }
   }
 
   $effect(() => {
     if (!auth.isReady) return;
     const _userId = auth.user?.id;
+    const tab = filterTab;
+    const p = currentPage;
     if (nick) {
-      fetchUserData(nick);
+      fetchUserData(nick, tab, p);
     }
   });
 
@@ -79,7 +107,7 @@
 </script>
 
 <div class="max-w-4xl mx-auto px-4 py-12">
-  {#if loading}
+  {#if loading && !profile}
     <div class="py-20 text-center text-neutral-400">{$t('user.loading')}</div>
   {:else if errorMsg || !profile}
     <div class="p-6 rounded-2xl bg-red-50 dark:bg-red-950/20 text-red-500 text-center">
@@ -136,52 +164,58 @@
     <div>
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 class="text-xl font-bold tracking-tight">
-          {$t('user.articles')} ({visibleArticles.length})
+          {$t('user.articles')} ({totalArticles})
         </h2>
 
         {#if isOwner}
           <div class="inline-flex gap-1 p-1 rounded-xl bg-neutral-100 dark:bg-neutral-800/70 text-xs font-semibold">
-            <button
-              type="button"
-              onclick={() => (filterTab = 'all')}
+            <a
+              href={buildProfileUrl('all', 1)}
               class="px-3 py-1.5 rounded-lg transition-colors {filterTab === 'all'
                 ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
                 : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}"
             >
-              {$t('user.allTab')} ({articles.length})
-            </button>
-            <button
-              type="button"
-              onclick={() => (filterTab = 'public')}
+              {$t('user.allTab')}
+            </a>
+            <a
+              href={buildProfileUrl('public', 1)}
               class="px-3 py-1.5 rounded-lg transition-colors {filterTab === 'public'
                 ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
                 : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}"
             >
-              {$t('user.publicTab')} ({publicArticles.length})
-            </button>
-            <button
-              type="button"
-              onclick={() => (filterTab = 'unlisted')}
+              {$t('user.publicTab')}
+            </a>
+            <a
+              href={buildProfileUrl('unlisted', 1)}
               class="px-3 py-1.5 rounded-lg transition-colors {filterTab === 'unlisted'
                 ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
                 : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'}"
             >
-              {$t('user.unlistedTab')} ({unlistedArticles.length})
-            </button>
+              {$t('user.unlistedTab')}
+            </a>
           </div>
         {/if}
       </div>
 
-      {#if visibleArticles.length === 0}
+      {#if loading}
+        <div class="py-12 text-center text-neutral-400 text-sm">{$t('home.loading')}</div>
+      {:else if articles.length === 0}
         <div class="text-center py-12 border border-dashed border-neutral-200 dark:border-neutral-800 rounded-2xl text-xs text-neutral-400">
           {$t('user.noArticles')}
         </div>
       {:else}
         <div class="space-y-4">
-          {#each visibleArticles as article (article.id)}
+          {#each articles as article (article.id)}
             <ArticleCard {article} showAuthor={false} showStatus={isOwner} />
           {/each}
         </div>
+
+        <Pagination
+          {currentPage}
+          totalItems={totalArticles}
+          pageSize={PAGE_SIZE}
+          getPageHref={(p) => buildProfileUrl(filterTab, p)}
+        />
       {/if}
     </div>
   {/if}

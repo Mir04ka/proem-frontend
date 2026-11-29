@@ -22,7 +22,7 @@
     "title": "Publications",
     "searchPlaceholder": "Search by title or tags...",
     "resetFilters": "Reset filters",
-    "tagFilter": "Filtered by tag:",
+    "tagFilter": "Tags:",
     "loading": "Loading articles...",
     "emptySearch": "No articles match your search.",
     "empty": "No publications yet."
@@ -178,5 +178,10 @@
     "rejectDesc": "The article will not appear in the public feed, but remains accessible via direct link.",
     "unpublishDesc": "The article will be completely hidden and inaccessible even via direct link.",
     "reasonPlaceholder": "Specify reason (optional)"
+  },
+  "pagination": {
+    "prev": "Prev",
+    "next": "Next",
+    "page": "Page {page} of {total}"
   }
 }

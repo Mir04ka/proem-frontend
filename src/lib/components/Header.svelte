@@ -30,7 +30,7 @@
 	class="sticky top-0 z-50 w-full border-b border-neutral-200 bg-white/80 backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-950/80"
 >
 	<div class="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-		<div class="flex items-center gap-4">
+		<div class="flex items-start gap-4">
 			<a
 				href="/"
 				class="inline-flex items-center text-2xl font-bold leading-none tracking-tight text-neutral-900 dark:text-neutral-100"

@@ -49,6 +49,13 @@ export interface Comment {
   updated_at?: string;
 }
 
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   let token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
 
@@ -126,24 +133,26 @@ export const api = {
   },
   users: {
     list: (limit = 20, offset = 0) =>
-      request<UserProfile[]>(`/users?limit=${limit}&offset=${offset}`),
+      request<PaginatedResponse<UserProfile>>(`/users?limit=${limit}&offset=${offset}`),
     getProfile: (id: string) => request<UserProfile>(`/users/${id}`),
     getByNick: (nick: string) =>
       request<UserProfile>(`/u/${encodeURIComponent(nick)}`),
-    getArticles: (id: string, limit = 20, offset = 0) =>
-      request<Article[]>(`/users/${id}/articles?limit=${limit}&offset=${offset}`),
-    getMyArticles: (limit = 50, offset = 0) =>
-      request<Article[]>(`/me/articles?limit=${limit}&offset=${offset}`)
+    getArticles: (id: string, limit = 10, offset = 0, filter: 'all' | 'public' | 'unlisted' = 'all') =>
+      request<PaginatedResponse<Article>>(`/users/${id}/articles?limit=${limit}&offset=${offset}&filter=${filter}`),
+    getMyArticles: (limit = 10, offset = 0, filter: 'all' | 'public' | 'unlisted' = 'all') =>
+      request<PaginatedResponse<Article>>(`/me/articles?limit=${limit}&offset=${offset}&filter=${filter}`)
   },
   articles: {
-    list: (limit = 20, offset = 0, q = '', tag = '') => {
+    list: (limit = 10, offset = 0, q = '', tags: string[] = []) => {
       const params = new URLSearchParams({
         limit: String(limit),
         offset: String(offset)
       });
       if (q.trim()) params.set('q', q.trim());
-      if (tag.trim()) params.set('tag', tag.trim());
-      return request<Article[]>(`/articles?${params.toString()}`);
+      for (const tg of tags) {
+        if (tg.trim()) params.append('tag', tg.trim());
+      }
+      return request<PaginatedResponse<Article>>(`/articles?${params.toString()}`);
     },
     getById: (id: string) => request<Article>(`/a/${id}`),
     publish: (title: string, content: string, tags: string[] = [], isPublic = false) =>
