@@ -4,6 +4,7 @@
   import { auth } from '#lib/auth.svelte.js';
   import ArticleCard from '#lib/components/ArticleCard.svelte';
   import Pagination from '#lib/components/Pagination.svelte';
+  import PasswordInput from '#lib/components/PasswordInput.svelte';
   import { t } from 'svelte-i18n';
   import { Calendar } from '@lucide/svelte';
 
@@ -146,11 +147,24 @@
         <form onsubmit={handleChangePassword} class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label for="old-pass" class="block text-xs font-semibold text-neutral-500 mb-1">{$t('auth.oldPassword')}</label>
-            <input id="old-pass" type="password" bind:value={oldPassword} required class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-sm outline-none" />
+            <PasswordInput
+              id="old-pass"
+              autocomplete="current-password"
+              bind:value={oldPassword}
+              required
+              class="w-full px-3 py-2 pr-10 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            />
           </div>
           <div>
             <label for="new-pass" class="block text-xs font-semibold text-neutral-500 mb-1">{$t('auth.newPassword')}</label>
-            <input id="new-pass" type="password" bind:value={newPassword} minlength="8" required class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-sm outline-none" />
+            <PasswordInput
+              id="new-pass"
+              autocomplete="new-password"
+              bind:value={newPassword}
+              minlength={8}
+              required
+              class="w-full px-3 py-2 pr-10 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            />
           </div>
           <div class="sm:col-span-2 flex justify-end">
             <button type="submit" class="px-4 py-2 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-xs font-semibold rounded-xl">

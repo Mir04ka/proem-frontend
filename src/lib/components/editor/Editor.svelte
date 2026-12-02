@@ -97,6 +97,31 @@
     saveTimeout = setTimeout(() => saveDraftNow(), 800);
   }
 
+  function clearEditorContent() {
+    isEditorReady = false;
+    if (saveTimeout) {
+      clearTimeout(saveTimeout);
+      saveTimeout = null;
+    }
+    localStorage.removeItem(STORAGE_KEY);
+
+    title = '';
+    tagInput = '';
+    tags = [];
+
+    if (milkdownEditor) {
+      milkdownEditor.action((ctx) => {
+        const view = ctx.get(editorViewCtx);
+        const schema = ctx.get(schemaCtx);
+        const emptyPara = schema.nodes.paragraph.createAndFill();
+        if (emptyPara) {
+          const tr = view.state.tr.replaceWith(0, view.state.doc.content.size, emptyPara);
+          view.dispatch(tr);
+        }
+      });
+    }
+  }
+
   $effect(() => {
     const _ = title;
     const __ = tags.length;
@@ -107,7 +132,7 @@
     if (!editorElement) return;
 
     try {
-      let initialMarkdown = '# Заголовок {#anchor}\n\nТекст статьи...';
+      let initialMarkdown = '';
 
       if (editArticleId) {
         const article = await api.articles.getById(editArticleId);
@@ -167,7 +192,7 @@
 
       isEditorReady = true;
     } catch (e: any) {
-      errorMsg = e?.message || 'Ошибка загрузки редактора';
+      errorMsg = e?.message || 'Editor loading error';
     } finally {
       loading = false;
     }
@@ -178,7 +203,7 @@
     if (milkdownEditor) milkdownEditor.destroy();
   });
 
-  // Загрузка изображения на сервер
+  // Image upload
   async function handleFileSelected(e: Event) {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
@@ -193,7 +218,7 @@
     }
   }
 
-  // --- ОБРАБОТЧИКИ ТУЛБАРА ---
+  // Toolbar
 
   function exec(command: any, payload?: any) {
     if (!milkdownEditor) return;
@@ -449,7 +474,6 @@
     });
   }
 
-  // --- ТЕГИ ---
   function addTag() {
     const clean = tagInput.trim().replace(/^#/, '');
     if (clean && !tags.includes(clean)) {
@@ -462,7 +486,6 @@
     tags = tags.filter((t) => t !== tagToRemove);
   }
 
-  // --- СОХРАНЕНИЕ ---
   async function handlePublishOrUpdate() {
     if (!title.trim()) {
       alert('Пожалуйста, укажите заголовок статьи');
@@ -494,7 +517,7 @@
         goto(`/a/${updated.id}`);
       } else {
         const created = await api.articles.publish(title.trim(), content, tags, isPublic);
-        localStorage.removeItem(STORAGE_KEY);
+        clearEditorContent();
         goto(`/a/${created.id}`);
       }
     } catch (err: any) {

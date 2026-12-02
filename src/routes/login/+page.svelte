@@ -6,6 +6,7 @@
   import { t } from 'svelte-i18n';
   import { api } from '#lib/api.js';
   import { auth } from '#lib/auth.svelte.js';
+  import PasswordInput from '#lib/components/PasswordInput.svelte';
 
   const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
 
@@ -20,7 +21,7 @@
     }
   });
 
-  let loginEmail = $state('');
+  let loginIdentifier = $state('');
   let loginPassword = $state('');
   let loginError = $state<string | null>(null);
   let loginLoading = $state(false);
@@ -28,9 +29,16 @@
   let regUsername = $state('');
   let regEmail = $state('');
   let regPassword = $state('');
+  let regPasswordConfirm = $state('');
   let regSuccess = $state<string | null>(null);
   let regError = $state<string | null>(null);
   let regLoading = $state(false);
+
+  const forgotHref = $derived(
+    loginIdentifier.includes('@')
+      ? `/forgot-password?email=${encodeURIComponent(loginIdentifier.trim())}`
+      : '/forgot-password'
+  );
 
   function handleEnterSubmit(e: KeyboardEvent) {
     if (e.key === 'Enter' && !e.isComposing) {
@@ -45,7 +53,7 @@
     loginLoading = true;
 
     try {
-      const { token, user } = await api.auth.login(loginEmail.trim(), loginPassword);
+      const { token, user } = await api.auth.login(loginIdentifier.trim(), loginPassword);
       auth.setAuth(token, user);
       goto('/editor');
     } catch (err: any) {
@@ -63,6 +71,11 @@
     const cleanNick = regUsername.trim();
     if (!USERNAME_REGEX.test(cleanNick)) {
       regError = get(t)('auth.usernameInvalid');
+      return;
+    }
+
+    if (regPassword !== regPasswordConfirm) {
+      regError = get(t)('auth.passwordsDoNotMatch');
       return;
     }
 
@@ -115,28 +128,39 @@
 
         <form onsubmit={handleLogin} class="space-y-4">
           <div>
-            <label for="login-email" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.email')}</label>
+            <label for="login-identifier" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
+              {$t('auth.loginOrEmail')}
+            </label>
             <input
-              id="login-email"
-              type="email"
-              bind:value={loginEmail}
+              id="login-identifier"
+              type="text"
+              autocomplete="username"
+              bind:value={loginIdentifier}
               onkeydown={handleEnterSubmit}
               required
-              placeholder="name@example.com"
+              placeholder={$t('auth.loginOrEmailPlaceholder')}
               class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
           <div>
-            <label for="login-password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.password')}</label>
-            <input
+            <div class="flex items-center justify-between mb-1">
+              <label for="login-password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400">
+                {$t('auth.password')}
+              </label>
+              <a
+                href={forgotHref}
+                class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                {$t('auth.forgotPassword')}
+              </a>
+            </div>
+            <PasswordInput
               id="login-password"
-              type="password"
+              autocomplete="current-password"
               bind:value={loginPassword}
               onkeydown={handleEnterSubmit}
               required
-              placeholder="••••••••"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
@@ -178,6 +202,7 @@
               <input
                 id="reg-username"
                 type="text"
+                autocomplete="username"
                 bind:value={regUsername}
                 onkeydown={handleEnterSubmit}
                 required
@@ -198,6 +223,7 @@
               <input
                 id="reg-email"
                 type="email"
+                autocomplete="email"
                 bind:value={regEmail}
                 onkeydown={handleEnterSubmit}
                 required
@@ -207,16 +233,26 @@
             </div>
 
             <div>
-              <label for="reg-password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.password')}</label>
-              <input
+              <label for="reg-password" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.passwordMin')}</label>
+              <PasswordInput
                 id="reg-password"
-                type="password"
+                autocomplete="new-password"
                 bind:value={regPassword}
                 onkeydown={handleEnterSubmit}
                 required
-                minlength="8"
-                placeholder="••••••••"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                minlength={8}
+              />
+            </div>
+
+            <div>
+              <label for="reg-password-confirm" class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">{$t('auth.confirmPassword')}</label>
+              <PasswordInput
+                id="reg-password-confirm"
+                autocomplete="new-password"
+                bind:value={regPasswordConfirm}
+                onkeydown={handleEnterSubmit}
+                required
+                minlength={8}
               />
             </div>
 

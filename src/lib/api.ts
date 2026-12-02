@@ -110,10 +110,20 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ username, email, password })
       }),
-    login: (email: string, password: string) =>
+    login: (login: string, password: string) =>
       request<{ token: string; user: User }>('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ login, password })
+      }),
+    forgotPassword: (email: string) =>
+      request<{ message: string }>('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email })
+      }),
+    resetPassword: (token: string, newPassword: string) =>
+      request<{ message: string }>('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ token, new_password: newPassword })
       }),
     verifyEmail: (token: string) =>
       request<{ message: string }>(`/auth/verify?token=${token}`),
