@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { Editor, rootCtx, defaultValueCtx, editorViewCtx, schemaCtx, serializerCtx } from '@milkdown/kit/core';
+  import { Editor, rootCtx, defaultValueCtx, editorViewCtx, schemaCtx, serializerCtx, remarkStringifyOptionsCtx } from '@milkdown/kit/core';
   import { commonmark, toggleStrongCommand, toggleEmphasisCommand, toggleInlineCodeCommand } from '@milkdown/kit/preset/commonmark';
   import { gfm, toggleStrikethroughCommand, insertTableCommand } from '@milkdown/kit/preset/gfm';
   import { history, undoCommand, redoCommand } from '@milkdown/kit/plugin/history';
@@ -17,7 +17,7 @@
   import ToolbarComponent from './Toolbar.svelte';
   import HeadingIdDialog from './dialogs/HeadingIdDialog.svelte';
   import ImageDialog from './dialogs/ImageDialog.svelte';
-  import { underlineMark } from './plugins/underline';
+  import { underlineMark, remarkUnderlinePlugin } from './plugins/underline';
   import { customKeymap } from './plugins/keymap';
   import { cleanHeadingId, createHeadingIdPlugin, HEADING_ID_REGEX } from './plugins/heading-id';
   import { createStateSyncPlugin } from './plugins/state-sync';
@@ -141,6 +141,15 @@
         .config((ctx) => {
           ctx.set(rootCtx, editorElement);
           ctx.set(defaultValueCtx, initialMarkdown);
+          ctx.update(remarkStringifyOptionsCtx, (prev) => ({
+          ...prev,
+          handlers: {
+            ...(prev.handlers ?? {}),
+            underline: (node: any, _parent: any, state: any) => {
+              return `<u>${state.containerPhrasing(node, { before: '<u>', after: '</u>' })}</u>`;
+            }
+          } as any
+          }));
         })
         .use(commonmark)
         .use(gfm)
@@ -149,6 +158,7 @@
         .use(clipboard)
         .use(indent)
         .use(trailing)
+        .use(remarkUnderlinePlugin)
         .use(underlineMark)
         .use(headingPlugin)
         .use(syncPlugin)

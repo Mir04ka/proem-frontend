@@ -42,10 +42,7 @@
 	},
 	"dependencies": {
 		"@lucide/svelte": "^1.70.0",
-		"@milkdown/core": "^7.23.0",
-		"@milkdown/ctx": "^7.23.0",
 		"@milkdown/kit": "^7.23.0",
-		"@milkdown/transformer": "^7.23.0",
 		"bits-ui": "^2.20.6",
 		"clsx": "^2.1.1",
 		"marked": "^18.1.3",
