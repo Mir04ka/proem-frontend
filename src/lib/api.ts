@@ -15,6 +15,7 @@ export interface User {
 export interface UserProfile {
   id: string;
   username: string;
+  articles_count?: number;
   created_at: string;
 }
 
@@ -49,6 +50,12 @@ export interface Comment {
   replies?: Comment[];
   created_at: string;
   updated_at?: string;
+}
+
+export interface TagItem {
+  id: string;
+  name: string;
+  articles_count: number;
 }
 
 export interface PaginatedResponse<T> {
@@ -197,6 +204,10 @@ export const api = {
           ...(parentId ? { parent_id: parentId } : {})
         })
       })
+  },
+  tags: {
+    list: (limit = 24, offset = 0) =>
+      request<PaginatedResponse<TagItem>>(`/tags?limit=${limit}&offset=${offset}`)
   },
   admin: {
     listRequests: (limit = 20, offset = 0) =>

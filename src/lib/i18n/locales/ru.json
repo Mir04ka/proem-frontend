@@ -8,7 +8,8 @@
   },
   "nav": {
     "home": "Главная",
-    "authors": "Авторы",
+    "users": "Участники",
+    "tags": "Теги",
     "moderation": "Модерация",
     "write": "Написать",
     "login": "Войти",
@@ -162,7 +163,11 @@
     "loginToComment": ", чтобы оставлять комментарии.",
     "rejectionReason": "Причина отказа в публикации:",
     "reply": "Ответить",
-    "replyPlaceholder": "Ответ для {username}..."
+    "replyPlaceholder": "Ответ для {username}...",
+    "showMore": "Развернуть",
+    "showLess": "Свернуть",
+    "copyCode": "Копировать",
+    "codeCopied": "Скопировано"
   },
   "user": {
     "loading": "Загрузка профиля...",
@@ -175,7 +180,7 @@
     "unlistedTab": "По ссылке"
   },
   "users": {
-    "title": "Авторы",
+    "title": "Участники",
     "loading": "Загрузка пользователей...",
     "empty": "Пользователей пока нет.",
     "since": "с {date}",
@@ -201,5 +206,11 @@
     "prev": "Назад",
     "next": "Вперед",
     "page": "Страница {page} из {total}"
+  },
+  "tags": {
+    "title": "Теги",
+    "loading": "Загрузка тегов...",
+    "empty": "Тегов пока нет.",
+    "articlesCount": "Статей: {count}"
   }
 }

@@ -206,9 +206,69 @@
       isUnpublishing = false;
     }
   }
+
+  let contentContainer = $state<HTMLDivElement>();
+
+  $effect(() => {
+    const _html = parsedHtml;
+    const container = contentContainer;
+    if (!container) return;
+
+    const copyLabel = get(t)('article.copyCode');
+    const copiedLabel = get(t)('article.codeCopied');
+
+    const copySvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+    const checkSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+    const preList = container.querySelectorAll('pre');
+    preList.forEach((pre) => {
+      const existingBtn = pre.parentElement?.querySelector<HTMLButtonElement>(':scope > .code-copy-btn');
+      if (existingBtn) {
+        existingBtn.title = copyLabel;
+        existingBtn.setAttribute('aria-label', copyLabel);
+        return;
+      }
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'code-block-wrapper relative group my-5';
+
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.appendChild(pre);
+      pre.classList.add('!my-0');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.title = copyLabel;
+      btn.setAttribute('aria-label', copyLabel);
+      btn.className =
+        'code-copy-btn absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1.5 rounded-lg border border-neutral-200/80 dark:border-neutral-700/80 bg-white/90 dark:bg-neutral-800/90 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 shadow-sm backdrop-blur-sm transition-all hover:bg-neutral-100 dark:hover:bg-neutral-700 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 cursor-pointer';
+      btn.innerHTML = copySvg;
+
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      btn.addEventListener('click', async () => {
+        const codeEl = pre.querySelector('code');
+        const text = codeEl?.textContent ?? pre.textContent ?? '';
+        const ok = await copyToClipboard(text);
+        if (!ok) return;
+
+        btn.innerHTML = `${checkSvg}`;
+        btn.classList.add('!opacity-100', 'text-emerald-600', 'dark:text-emerald-400');
+
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          btn.innerHTML = copySvg;
+          btn.classList.remove('!opacity-100', 'text-emerald-600', 'dark:text-emerald-400');
+        }, 500);
+      });
+
+      wrapper.appendChild(btn);
+    });
+  });
 </script>
 
-<div class="max-w-4xl mx-auto px-4 py-10">
+<div class="max-w-5xl mx-auto px-4 py-4">
   {#if loading}
     <div class="py-24 text-center text-neutral-400 text-sm">{$t('article.loading')}</div>
   {:else if errorMsg || !article}
@@ -216,8 +276,8 @@
       {errorMsg || $t('article.notFound')}
     </div>
   {:else}
-    <article class="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 md:p-12 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-6 mb-6 border-b border-neutral-100 dark:border-neutral-800">
+    <article class="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-neutral-100 dark:border-neutral-800">
         <div class="flex flex-wrap items-center gap-4 text-xs text-neutral-500">
           <a
             href={article.author_username ? `/u/${article.author_username}` : `/users/${article.author_id}`}
@@ -300,11 +360,11 @@
         </div>
       {/if}
 
-      <div class="milkdown prose prose-neutral dark:prose-invert max-w-none">
+      <div bind:this={contentContainer} class="milkdown prose prose-neutral dark:prose-invert max-w-none">
         {@html parsedHtml}
       </div>
 
-      <div class="flex items-center gap-3 pt-8 mt-12 border-t border-neutral-100 dark:border-neutral-800">
+      <div class="flex items-center gap-3 pt-4 mt-8 border-t border-neutral-100 dark:border-neutral-800">
         <button
           type="button"
           onclick={() => handleVote(1)}

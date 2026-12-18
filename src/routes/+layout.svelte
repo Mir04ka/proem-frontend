@@ -12,7 +12,7 @@
 {#await waitLocale()}
   <div class="flex h-screen w-screen items-center justify-center">Loading...</div>
 {:then}
-  <div class="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 font-sans antialiased">
+  <div class="min-h-screen overflow-x-clip bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 font-sans antialiased">
     <Header />
     <main>
       {@render children()}

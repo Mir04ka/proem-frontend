@@ -8,7 +8,8 @@
   },
   "nav": {
     "home": "Home",
-    "authors": "Authors",
+    "users": "Users",
+    "tags": "Tags",
     "moderation": "Moderation",
     "write": "Write",
     "login": "Log In",
@@ -162,7 +163,11 @@
     "loginToComment": " to leave comments.",
     "rejectionReason": "Rejection reason:",
     "reply": "Reply",
-    "replyPlaceholder": "Reply to {username}..."
+    "replyPlaceholder": "Reply to {username}...",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "copyCode": "Copy",
+    "codeCopied": "Copied"
   },
   "user": {
     "loading": "Loading profile...",
@@ -175,7 +180,7 @@
     "unlistedTab": "Link only"
   },
   "users": {
-    "title": "Authors",
+    "title": "Users",
     "loading": "Loading users...",
     "empty": "No users yet.",
     "since": "since {date}",
@@ -201,5 +206,11 @@
     "prev": "Prev",
     "next": "Next",
     "page": "Page {page} of {total}"
+  },
+  "tags": {
+    "title": "Tags",
+    "loading": "Loading tags...",
+    "empty": "No tags yet.",
+    "articlesCount": "Articles: {count}"
   }
 }

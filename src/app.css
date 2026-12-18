@@ -266,3 +266,13 @@ select:-webkit-autofill {
   caret-color: #f5f5f5;
   transition: background-color 999999s ease-in-out 0s;
 }
+
+.prose {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.prose pre {
+  max-width: 100%;
+  overflow-x: auto;
+}

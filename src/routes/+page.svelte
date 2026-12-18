@@ -134,7 +134,7 @@
   }
 </script>
 
-<div class="max-w-4xl mx-auto px-4 py-12">
+<div class="max-w-5xl mx-auto px-4 py-12">
   <div class="mb-8 text-center">
     <h1 class="text-4xl font-extrabold tracking-tight mb-3">{$t('home.title')}</h1>
   </div>

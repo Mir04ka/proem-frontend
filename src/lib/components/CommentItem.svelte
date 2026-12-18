@@ -2,7 +2,7 @@
   import type { Comment } from '#lib/api.js';
   import { auth } from '#lib/auth.svelte.js';
   import { t } from 'svelte-i18n';
-  import { Reply, Send, X } from '@lucide/svelte';
+  import { Reply, Send, X, ChevronDown, ChevronUp } from '@lucide/svelte';
   import CommentItem from './CommentItem.svelte';
 
   interface Props {
@@ -16,6 +16,33 @@
   let isReplying = $state(false);
   let replyText = $state('');
   let isSending = $state(false);
+
+  let isExpanded = $state(false);
+  let isOverflowing = $state(false);
+  let contentEl = $state<HTMLParagraphElement>();
+
+  $effect(() => {
+    const _content = comment.content;
+    const el = contentEl;
+    if (!el) return;
+
+    const checkOverflow = () => {
+      if (!isExpanded) {
+        isOverflowing = el.scrollHeight > el.clientHeight + 2;
+      }
+    };
+
+    checkOverflow();
+    const observer = new ResizeObserver(checkOverflow);
+    observer.observe(el);
+    return () => observer.disconnect();
+  });
+
+  function handleTextClick() {
+    if (!isOverflowing || isExpanded) return;
+    if (typeof window !== 'undefined' && window.getSelection()?.toString()) return;
+    isExpanded = true;
+  }
 
   function handleReplyKeydown(e: KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -39,7 +66,7 @@
   }
 </script>
 
-<div class={depth > 0 ? 'ml-5 sm:ml-3 pl-3 border-l-2 border-neutral-200 dark:border-neutral-800' : ''}>
+<div class={depth > 0 ? 'ml-3 sm:ml-4 pl-3 border-l-2 border-neutral-200 dark:border-neutral-800' : ''}>
   <div class="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-100 dark:border-neutral-800">
     <div class="flex items-center justify-between text-xs text-neutral-400 mb-2">
       <a
@@ -51,9 +78,31 @@
       <span>{new Date(comment.created_at).toLocaleDateString()}</span>
     </div>
 
-    <p class="text-sm text-neutral-700 dark:text-neutral-300 whitespace-pre-wrap">
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <p
+      bind:this={contentEl}
+      onclick={handleTextClick}
+      class="text-sm text-neutral-700 dark:text-neutral-300 whitespace-pre-wrap break-words {isExpanded ? '' : 'line-clamp-5'} {isOverflowing && !isExpanded ? 'cursor-pointer' : ''}"
+    >
       {comment.content}
     </p>
+
+    {#if isOverflowing}
+      <button
+        type="button"
+        onclick={() => (isExpanded = !isExpanded)}
+        class="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+      >
+        {#if isExpanded}
+          <ChevronUp size={13} />
+          <span>{$t('article.showLess')}</span>
+        {:else}
+          <ChevronDown size={13} />
+          <span>{$t('article.showMore')}</span>
+        {/if}
+      </button>
+    {/if}
 
     {#if auth.user}
       <div class="mt-2.5 flex justify-end">

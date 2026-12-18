@@ -107,7 +107,7 @@
   }
 </script>
 
-<div class="max-w-4xl mx-auto px-4 py-12">
+<div class="max-w-5xl mx-auto px-4 py-12">
   {#if loading && !profile}
     <div class="py-20 text-center text-neutral-400">{$t('user.loading')}</div>
   {:else if errorMsg || !profile}

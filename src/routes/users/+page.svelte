@@ -3,7 +3,7 @@
   import { t } from 'svelte-i18n';
   import { api, type UserProfile } from '#lib/api.js';
   import Pagination from '#lib/components/Pagination.svelte';
-  import { Calendar } from '@lucide/svelte';
+  import { Calendar, FileText } from '@lucide/svelte';
 
   const PAGE_SIZE = 20;
 
@@ -44,7 +44,7 @@
   });
 </script>
 
-<div class="max-w-4xl mx-auto px-4 py-12">
+<div class="max-w-5xl mx-auto px-4 py-12">
   <div class="mb-8 text-center">
     <h1 class="text-4xl font-extrabold tracking-tight mb-3">{$t('users.title')}</h1>
   </div>
@@ -73,9 +73,16 @@
             <div class="font-bold text-neutral-900 dark:text-neutral-100 truncate transition-colors">
               {user.username}
             </div>
-            <div class="flex items-center gap-1 text-xs text-neutral-400 mt-0.5">
-              <Calendar size={12} />
-              <span>{$t('users.since', { values: { date: new Date(user.created_at).toLocaleDateString() } })}</span>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400 mt-1">
+              <span class="inline-flex items-center gap-1">
+                <Calendar size={12} />
+                <span>{$t('users.since', { values: { date: new Date(user.created_at).toLocaleDateString() } })}</span>
+              </span>
+              <span class="inline-flex items-center gap-1 text-neutral-500 dark:text-neutral-400 font-medium">
+                <FileText size={12} />
+                <!-- <span>{$t('users.articlesCount', { values: { count: user.articles_count ?? 0 } })}</span> -->
+                <span>{$t('tags.articlesCount', { values: { count: user.articles_count ?? 0 } })}</span>
+              </span>
             </div>
           </div>
         </a>
