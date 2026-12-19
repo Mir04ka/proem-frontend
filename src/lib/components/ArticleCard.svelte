@@ -73,7 +73,7 @@
     </p>
   {/if}
 
-  {#if article.tags && article.tags.length > 0}
+  {#if (article.tags && article.tags.length > 0)}
     <div class="relative z-10 flex flex-wrap gap-1.5 mb-4">
       {#each article.tags as tag}
         <a
@@ -115,6 +115,12 @@
         <Star size={16} />
         {article.rating}
       </span>
+    </div>
+    
+    <div class="flex flex-wrap items-center gap-4">
+      {#each article.system_tags as tag}
+        {tag}
+      {/each}
     </div>
   </div>
 
