@@ -211,7 +211,6 @@
     "title": "Теги",
     "loading": "Загрузка тегов...",
     "empty": "Тегов пока нет.",
-    "articlesCount": "Статей: {count}",
-    "showSystem": "Показывать системные"
+    "articlesCount": "Статей: {count}"
   }
 }

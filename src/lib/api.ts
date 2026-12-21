@@ -36,7 +36,6 @@ export interface Article {
   rating: number;
   user_vote?: 1 | -1 | 0;
   tags?: string[];
-  system_tags?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -57,7 +56,6 @@ export interface TagItem {
   id: string;
   name: string;
   articles_count: number;
-  is_system?: boolean;
 }
 
 export interface PaginatedResponse<T> {
@@ -208,8 +206,8 @@ export const api = {
       })
   },
   tags: {
-    list: (limit = 24, offset = 0, showSystem = true) =>
-      request<PaginatedResponse<TagItem>>(`/tags?limit=${limit}&offset=${offset}&show_system=${showSystem}`)
+    list: (limit = 24, offset = 0) =>
+      request<PaginatedResponse<TagItem>>(`/tags?limit=${limit}&offset=${offset}`)
   },
   admin: {
     listRequests: (limit = 20, offset = 0) =>

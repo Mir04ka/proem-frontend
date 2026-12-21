@@ -196,8 +196,7 @@
     "title": "Тэгі",
     "loading": "Загрузка тэгаў...",
     "empty": "Тэгаў пакуль няма.",
-    "articlesCount": "Артыкулаў: {count}",
-    "showSystem": "Паказваць сістэмныя"
+    "articlesCount": "Артыкулаў: {count}"
   },
   "admin": {
     "forbiddenTitle": "Доступ забаронены",

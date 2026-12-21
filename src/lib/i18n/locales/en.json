@@ -211,7 +211,6 @@
     "title": "Tags",
     "loading": "Loading tags...",
     "empty": "No tags yet.",
-    "articlesCount": "Articles: {count}",
-    "showSystem": "Show system tags"
+    "articlesCount": "Articles: {count}"
   }
 }
