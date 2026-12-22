@@ -167,7 +167,9 @@
     "showMore": "Show more",
     "showLess": "Show less",
     "copyCode": "Copy",
-    "codeCopied": "Copied"
+    "codeCopied": "Copied",
+    "toc": "Table of contents",
+    "anchorLink": "Link to this section"
   },
   "user": {
     "loading": "Loading profile...",

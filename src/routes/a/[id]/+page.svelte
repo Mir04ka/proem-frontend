@@ -5,12 +5,13 @@
   import { Dialog } from 'bits-ui';
   import { api, type Article, type Comment } from '#lib/api.js';
   import { auth } from '#lib/auth.svelte.js';
-  import { renderMarkdown } from '#lib/markdown.js';
+  import { renderMarkdownWithToc, type TocNode } from '#lib/markdown.js';
   import CommentItem from '#lib/components/CommentItem.svelte';
+  import TableOfContents from '#lib/components/TableOfContents.svelte';
   import { t } from 'svelte-i18n';
   import {
     Calendar, User, Edit3, Send, Link2, Clock, AlertTriangle, ShieldAlert, X, Eye,
-    ArrowBigUp, ArrowBigDown, Share2, Check
+    ArrowBigUp, ArrowBigDown, Share2, Check, Globe, ListTree
   } from '@lucide/svelte';
 
   let article = $state<Article | null>(null);
@@ -57,9 +58,12 @@
   );
   const isAdmin = $derived(auth.user?.role === 'admin');
 
-  const parsedHtml = $derived(
-    article ? renderMarkdown(article.content) : ''
+  const rendered = $derived(
+    article
+      ? renderMarkdownWithToc(article.content, $t('article.anchorLink'))
+      : { html: '', toc: [], headingIds: [] }
   );
+  const parsedHtml = $derived(rendered.html);
 
   function countComments(list: Comment[]): number {
     return list.reduce((acc, item) => acc + 1 + countComments(item.replies ?? []), 0);
@@ -215,7 +219,6 @@
     if (!container) return;
 
     const copyLabel = get(t)('article.copyCode');
-    const copiedLabel = get(t)('article.codeCopied');
 
     const copySvg =
       '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
@@ -268,205 +271,246 @@
   });
 </script>
 
-<div class="max-w-5xl mx-auto px-4 py-4">
+<div class="w-full px-0 py-0 sm:py-4">
   {#if loading}
     <div class="py-24 text-center text-neutral-400 text-sm">{$t('article.loading')}</div>
   {:else if errorMsg || !article}
-    <div class="p-6 rounded-2xl bg-red-50 dark:bg-red-950/20 text-red-500 text-center">
+    <div class="max-w-5xl mx-auto m-4 sm:my-0 p-6 rounded-2xl bg-red-50 dark:bg-red-950/20 text-red-500 text-center">
       {errorMsg || $t('article.notFound')}
     </div>
   {:else}
-    <article class="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-neutral-100 dark:border-neutral-800">
-        <div class="flex flex-wrap items-center gap-4 text-xs text-neutral-500">
-          <a
-            href={article.author_username ? `/u/${article.author_username}` : `/users/${article.author_id}`}
-            class="flex items-center gap-1.5 hover:text-blue-500 transition-colors font-medium"
-          >
-            <User size={14} />
-            {article.author_username || article.author_email}
-          </a>
-          <span class="flex items-center gap-1.5">
-            <Calendar size={14} />
-            {new Date(article.created_at).toLocaleDateString()}
-          </span>
-          <span class="flex items-center gap-1.5" title={$t('article.views')}>
-            <Eye size={14} />
-            {article.views_count ?? 0}
-          </span>
+    <div class="relative max-w-5xl mx-auto sm:px-4">
+      <div class="w-full">
+        <article class="rounded-none sm:rounded-3xl border-x-0 border-y sm:border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3.5 py-5 sm:p-8 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-neutral-100 dark:border-neutral-800">
+            <div class="flex flex-wrap items-center gap-4 text-xs text-neutral-500">
+              <a
+                href={article.author_username ? `/u/${article.author_username}` : `/users/${article.author_id}`}
+                class="flex items-center gap-1.5 hover:text-blue-500 transition-colors font-medium"
+              >
+                <User size={14} />
+                {article.author_username || article.author_email}
+              </a>
+              <span class="flex items-center gap-1.5">
+                <Calendar size={14} />
+                {new Date(article.created_at).toLocaleDateString()}
+              </span>
+              <span class="flex items-center gap-1.5" title={$t('article.views')}>
+                <Eye size={14} />
+                {article.views_count ?? 0}
+              </span>
 
-          {#if article.moderation_status === 'pending'}
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-medium">
-              <Clock size={12} />
-              {$t('status.pending')}
-            </span>
-          {:else if article.moderation_status === 'rejected'}
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-medium">
-              <AlertTriangle size={12} />
-              {$t('status.rejected')}
-            </span>
-          {:else if article.visibility === 'unlisted'}
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 font-medium">
-              <Link2 size={12} />
-              {$t('status.unlistedAccess')}
-            </span>
+              {#if article.moderation_status === 'pending'}
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-medium">
+                  <Clock size={12} />
+                  {$t('status.pending')}
+                </span>
+              {:else if article.moderation_status === 'rejected'}
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-medium">
+                  <AlertTriangle size={12} />
+                  {$t('status.rejected')}
+                </span>
+              {:else if article.visibility === 'unlisted'}
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 font-medium">
+                  <Link2 size={12} />
+                  {$t('status.unlistedAccess')}
+                </span>
+              {/if}
+            </div>
+
+            <div class="flex items-center gap-2">
+              {#if isAuthor}
+                <a
+                  href="/editor?id={article.id}"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
+                >
+                  <Edit3 size={13} />
+                  {$t('article.edit')}
+                </a>
+              {/if}
+
+              {#if isAdmin}
+                <button
+                  type="button"
+                  onclick={() => (isUnpublishOpen = true)}
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/70 transition-colors"
+                >
+                  <ShieldAlert size={13} />
+                  {$t('admin.unpublish')}
+                </button>
+              {/if}
+            </div>
+          </div>
+
+          {#if article.moderation_status === 'rejected' && article.moderation_reason}
+            <div class="mb-6 p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 text-xs text-red-600 dark:text-red-400">
+              <span class="font-bold">{$t('article.rejectionReason')}</span> {article.moderation_reason}
+            </div>
           {/if}
-        </div>
 
-        <div class="flex items-center gap-2">
-          {#if isAuthor}
-            <a
-              href="/editor?id={article.id}"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
-            >
-              <Edit3 size={13} />
-              {$t('article.edit')}
-            </a>
+          <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4 break-words">
+            {article.title}
+          </h1>
+
+          {#if (article.tags && article.tags.length > 0)}
+            <div class="flex flex-wrap gap-1.5 mb-6 sm:mb-8">
+              {#each article.tags ?? [] as tag}
+                <a
+                  href="/?tag={encodeURIComponent(tag)}"
+                  class="px-2.5 py-1 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400 text-xs font-medium transition-colors"
+                >
+                  #{tag}
+                </a>
+              {/each}
+            </div>
           {/if}
 
-          {#if isAdmin}
+          {#if rendered.toc.length > 0}
+            <details class="2xl:hidden mb-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/40 p-3.5">
+              <summary class="flex cursor-pointer items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-500 select-none">
+                <ListTree size={14} />
+                <span>{$t('article.toc')}</span>
+              </summary>
+              <nav class="mt-3 pt-2.5 border-t border-neutral-200/70 dark:border-neutral-700/60">
+                {#snippet mobileToc(items: TocNode[], depth: number)}
+                  <ul class={depth > 0 ? 'mt-1 ml-3 pl-2.5 border-l border-neutral-200 dark:border-neutral-700 space-y-1' : 'space-y-1.5'}>
+                    {#each items as item (item.id)}
+                      <li>
+                        <a
+                          href="#{item.id}"
+                          class="block py-0.5 text-xs text-neutral-600 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 break-words"
+                        >
+                          {item.text}
+                        </a>
+                        {#if item.children.length > 0}
+                          {@render mobileToc(item.children, depth + 1)}
+                        {/if}
+                      </li>
+                    {/each}
+                  </ul>
+                {/snippet}
+                {@render mobileToc(rendered.toc, 0)}
+              </nav>
+            </details>
+          {/if}
+
+          <div bind:this={contentContainer} class="milkdown prose prose-neutral dark:prose-invert max-w-none">
+            {@html parsedHtml}
+          </div>
+
+          <div class="flex items-center gap-3 pt-4 mt-8 border-t border-neutral-100 dark:border-neutral-800">
             <button
               type="button"
-              onclick={() => (isUnpublishOpen = true)}
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/70 transition-colors"
+              onclick={() => handleVote(1)}
+              aria-pressed={article.user_vote === 1}
+              class="p-2 rounded-xl border transition-colors {article.user_vote === 1
+                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                : 'border-neutral-200 dark:border-neutral-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-emerald-600'}"
+              title={$t('article.like')}
             >
-              <ShieldAlert size={13} />
-              {$t('admin.unpublish')}
+              <ArrowBigUp
+                size={18}
+                fill={article.user_vote === 1 ? 'currentColor' : 'none'}
+              />
             </button>
-          {/if}
-        </div>
-      </div>
 
-      {#if article.moderation_status === 'rejected' && article.moderation_reason}
-        <div class="mb-6 p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 text-xs text-red-600 dark:text-red-400">
-          <span class="font-bold">{$t('article.rejectionReason')}</span> {article.moderation_reason}
-        </div>
-      {/if}
+            <span class="font-mono font-bold text-sm {article.rating > 0 ? 'text-emerald-500' : article.rating < 0 ? 'text-red-500' : 'text-neutral-500'}">
+              {article.rating > 0 ? `+${article.rating}` : article.rating}
+            </span>
 
-      <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">
-        {article.title}
-      </h1>
-
-      {#if article.tags && article.tags.length > 0}
-        <div class="flex flex-wrap gap-1.5 mb-8">
-          {#each article.tags as tag}
-            <a
-              href="/?tag={encodeURIComponent(tag)}"
-              class="px-2.5 py-1 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400 text-xs font-medium transition-colors"
-            >
-              #{tag}
-            </a>
-          {/each}
-        </div>
-      {/if}
-
-      <div bind:this={contentContainer} class="milkdown prose prose-neutral dark:prose-invert max-w-none">
-        {@html parsedHtml}
-      </div>
-
-      <div class="flex items-center gap-3 pt-4 mt-8 border-t border-neutral-100 dark:border-neutral-800">
-        <button
-          type="button"
-          onclick={() => handleVote(1)}
-          aria-pressed={article.user_vote === 1}
-          class="p-2 rounded-xl border transition-colors {article.user_vote === 1
-            ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-            : 'border-neutral-200 dark:border-neutral-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-emerald-600'}"
-          title={$t('article.like')}
-        >
-          <ArrowBigUp
-            size={18}
-            fill={article.user_vote === 1 ? 'currentColor' : 'none'}
-          />
-        </button>
-
-        <span class="font-mono font-bold text-sm {article.rating > 0 ? 'text-emerald-500' : article.rating < 0 ? 'text-red-500' : 'text-neutral-500'}">
-          {article.rating > 0 ? `+${article.rating}` : article.rating}
-        </span>
-
-        <button
-          type="button"
-          onclick={() => handleVote(-1)}
-          aria-pressed={article.user_vote === -1}
-          class="p-2 rounded-xl border transition-colors {article.user_vote === -1
-            ? 'border-red-500 bg-red-500/15 text-red-600 dark:text-red-400'
-            : 'border-neutral-200 dark:border-neutral-800 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-500'}"
-          title={$t('article.dislike')}
-        >
-          <ArrowBigDown
-            size={18}
-            fill={article.user_vote === -1 ? 'currentColor' : 'none'}
-          />
-        </button>
-
-        <button
-          type="button"
-          onclick={share}
-          class="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-          title={$t('article.share')}
-        >
-          {#if shareCopied}
-            <Check size={16} class="text-emerald-600 dark:text-emerald-400" />
-            <span class="text-emerald-600 dark:text-emerald-400">{$t('article.linkCopied')}</span>
-          {:else}
-            <Share2 size={16} />
-            <span>{$t('article.share')}</span>
-          {/if}
-        </button>
-      </div>
-    </article>
-
-    <section class="mt-8 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 shadow-sm">
-      <div class="flex items-center gap-2 text-lg font-bold mb-6">
-        <span>{$t('article.comments')} ({totalCommentsCount})</span>
-      </div>
-
-      {#if auth.user}
-        <form onsubmit={handleAddComment} class="mb-8">
-          <div class="flex items-center justify-between">
-            <textarea
-              bind:value={newCommentText}
-              onkeydown={handleCommentKeydown}
-              rows="3"
-              required
-              placeholder={$t('article.writeComment')}
-              class="w-full min-h-16 max-h-40 mr-2 p-3.5 rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/40 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-            ></textarea>
             <button
-              type="submit"
-              disabled={isSendingComment || !newCommentText.trim()}
-              title={$t('article.send')}
-              class="inline-flex w-12 h-10 mt-auto items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium text-xs rounded-xl transition-colors shadow-sm"
+              type="button"
+              onclick={() => handleVote(-1)}
+              aria-pressed={article.user_vote === -1}
+              class="p-2 rounded-xl border transition-colors {article.user_vote === -1
+                ? 'border-red-500 bg-red-500/15 text-red-600 dark:text-red-400'
+                : 'border-neutral-200 dark:border-neutral-800 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-500'}"
+              title={$t('article.dislike')}
             >
-              <Send size={14} />
+              <ArrowBigDown
+                size={18}
+                fill={article.user_vote === -1 ? 'currentColor' : 'none'}
+              />
+            </button>
+
+            <button
+              type="button"
+              onclick={share}
+              class="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+              title={$t('article.share')}
+            >
+              {#if shareCopied}
+                <Check size={16} class="text-emerald-600 dark:text-emerald-400" />
+                <span class="text-emerald-600 dark:text-emerald-400">{$t('article.linkCopied')}</span>
+              {:else}
+                <Share2 size={16} />
+                <span>{$t('article.share')}</span>
+              {/if}
             </button>
           </div>
-        </form>
-      {:else}
-        <div class="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/50 text-center text-xs text-neutral-500 mb-6">
-          <a href="/login" class="text-blue-500 font-semibold hover:underline">{$t('article.loginLink')}</a>{$t('article.loginToComment')}
-        </div>
-      {/if}
+        </article>
 
-      <div class="space-y-4">
-        {#if comments.length === 0}
-          <div class="text-center py-6 text-xs text-neutral-400">
-            {$t('article.noComments')}
+        <section class="mt-4 sm:mt-8 rounded-none sm:rounded-3xl border-x-0 border-y sm:border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3.5 py-5 sm:p-8 shadow-sm">
+          <div class="flex items-center gap-2 text-lg font-bold mb-6">
+            <span>{$t('article.comments')} ({totalCommentsCount})</span>
           </div>
-        {:else}
-          {#each comments as comment (comment.id)}
-            <CommentItem {comment} onReply={handleReplyComment} />
-          {/each}
-        {/if}
+
+          {#if auth.user}
+            <form onsubmit={handleAddComment} class="mb-8">
+              <div class="flex items-center justify-between">
+                <textarea
+                  bind:value={newCommentText}
+                  onkeydown={handleCommentKeydown}
+                  rows="3"
+                  required
+                  placeholder={$t('article.writeComment')}
+                  class="w-full min-h-16 max-h-40 mr-2 p-3.5 rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/40 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                ></textarea>
+                <button
+                  type="submit"
+                  disabled={isSendingComment || !newCommentText.trim()}
+                  title={$t('article.send')}
+                  class="inline-flex w-12 h-10 mt-auto items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium text-xs rounded-xl transition-colors shadow-sm"
+                >
+                  <Send size={14} />
+                </button>
+              </div>
+            </form>
+          {:else}
+            <div class="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/50 text-center text-xs text-neutral-500 mb-6">
+              <a href="/login" class="text-blue-500 font-semibold hover:underline">{$t('article.loginLink')}</a>{$t('article.loginToComment')}
+            </div>
+          {/if}
+
+          <div class="space-y-4">
+            {#if comments.length === 0}
+              <div class="text-center py-6 text-xs text-neutral-400">
+                {$t('article.noComments')}
+              </div>
+            {:else}
+              {#each comments as comment (comment.id)}
+                <CommentItem {comment} onReply={handleReplyComment} />
+              {/each}
+            {/if}
+          </div>
+        </section>
       </div>
-    </section>
+
+      {#if rendered.toc.length > 0}
+        <aside class="hidden 2xl:block absolute top-0 left-full ml-4 w-56 h-full">
+          <div class="sticky top-20 max-h-[calc(100vh-7rem)] overflow-y-auto">
+            <TableOfContents nodes={rendered.toc} headingIds={rendered.headingIds} />
+          </div>
+        </aside>
+      {/if}
+    </div>
   {/if}
 </div>
 
 <Dialog.Root bind:open={isUnpublishOpen}>
   <Dialog.Portal>
     <Dialog.Overlay class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
-    <Dialog.Content class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md rounded-2xl bg-white dark:bg-neutral-900 p-6 shadow-2xl border border-neutral-200 dark:border-neutral-800">
+    <Dialog.Content class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white dark:bg-neutral-900 p-6 shadow-2xl border border-neutral-200 dark:border-neutral-800">
       <div class="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800 mb-4">
         <Dialog.Title class="text-lg font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
           <ShieldAlert size={18} />
